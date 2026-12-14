@@ -1,8 +1,8 @@
 #!/bin/sh
-# Builds both APK files and runs every test. In Git Bash on Windows, or on Linux or
-# macOS:
+# Builds both APK files and runs every test. Made and run in Git Bash on Windows;
+# written for Linux and macOS too, but not tried there.
 #
-#   sh build_all.sh           everything; the ARM test alone takes about half an hour
+#   sh build_all.sh           everything; the ARM test alone takes about 20 minutes
 #   sh build_all.sh quick     everything but the ARM test
 #
 # The tools are looked for in $HOME/tools, where tools/install_tools.sh puts them.

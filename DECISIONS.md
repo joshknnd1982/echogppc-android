@@ -153,5 +153,6 @@ build must be signed with the same key, or Android refuses to install a new buil
 over an old one. If the key is lost, testers must uninstall before they can install
 a build signed with a new key.
 
-**D36. The build tools live in `C:\Users\joshk\tools`**, outside every repository:
+**D36. The build tools live in the `tools` folder of the user's home folder**
+(`%USERPROFILE%\tools`), outside every repository:
 a JDK, the Android SDK and NDK, and Zig. About 3.5 GB. `TOOLS.md` lists them.

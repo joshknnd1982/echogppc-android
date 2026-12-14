@@ -76,8 +76,16 @@ No Gradle and no Android Studio: shell scripts call the Android SDK's own tools.
 sh build_all.sh
 ```
 
-builds both APK files into `build/` and runs every test. It runs in Git Bash on
-Windows, and on Linux and macOS.
+From PowerShell on Windows, in this folder:
+
+```powershell
+& "C:\Program Files\Git\bin\sh.exe" build_all.sh
+```
+
+Either builds both APK files into `build/` and runs every test. That takes about 25
+minutes; add the word `quick` to leave out the long ARM test. It was made and run in
+Git Bash on Windows. The scripts are written for Linux and macOS too, but were not tried
+there.
 
 ## How it was tested
 

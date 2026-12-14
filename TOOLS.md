@@ -5,7 +5,8 @@ is free. None of it is in the repository.
 
 ## Where the tools are on the maker's PC
 
-`C:\Users\joshk\tools`, outside every repository:
+The `tools` folder in the user's home folder (`%USERPROFILE%\tools`; in Git Bash
+`~/tools`), outside every repository:
 
 | Folder | What | Size |
 | --- | --- | --- |
