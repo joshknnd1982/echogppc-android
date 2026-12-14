@@ -25,7 +25,8 @@ current NDK can build for. The libraries are laid out for 16 KB memory pages, wh
 new Android 15 phones need.
 
 **D6. The first build is version 0.1.0, a test build.** Nobody has heard it on a
-phone. The owner's rules keep 1.0.0 and full releases for his word.
+phone. The owner's rules keep 1.0.0 and full releases for his word. (Replaced by
+D37.)
 
 **D7. The Textalker files are in the repository and the APK, with the same plain
 notice as in the Windows repository.** The engine cannot speak without them, and the
@@ -156,3 +157,18 @@ a build signed with a new key.
 **D36. The build tools live in the `tools` folder of the user's home folder**
 (`%USERPROFILE%\tools`), outside every repository:
 a JDK, the Android SDK and NDK, and Zig. About 3.5 GB. `TOOLS.md` lists them.
+
+**D37. Version 1.0.0 is the first full release, at the owner's word.** On 2026-12-14
+he said: "I want everything to be a full release. ... I'll fix bugs later." So 1.0.0
+is built from the same code as 0.1.0, with only the version raised, and published as
+a full release. Every later build is published as a full release too, not as a
+pre-release; this replaces the pre-release step of rule 0.37 for this repository. The
+0.1.0 test build stays on GitHub, also marked as a full release, with a first line
+that says 1.0.0 replaces it.
+
+**D38. Every release holds the APK files twice.** Once with the version in the name
+(`echogppc-1.0.0.apk`) and once without (`echogppc.apk`, `tts-tester.apk`), the same
+bytes, and the checksums file lists all of them. The links in the README and in
+TESTING.md use GitHub's `releases/latest/download/echogppc.apk`, which always gives
+the newest release's file; they break if a release lacks the files without the
+version.

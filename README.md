@@ -4,14 +4,31 @@ The Echo speech synthesizer of the Apple II, as a voice for Android phones and
 tablets. With it comes TTS Tester, a small app to try any voice that is installed on
 a phone.
 
+## Download
+
+- [Download Echo GPPC, the speech engine](https://github.com/joshknnd1982/echogppc-android/releases/latest/download/echogppc.apk) (APK)
+- [Download TTS Tester](https://github.com/joshknnd1982/echogppc-android/releases/latest/download/tts-tester.apk) (APK)
+- [Page of the newest release](https://github.com/joshknnd1982/echogppc-android/releases/latest), with the checksums and what is new.
+  Every version: [all releases](https://github.com/joshknnd1982/echogppc-android/releases).
 - [What is new, and how to test it](CHANGELOG.md)
-- [Downloads: the APK files](https://github.com/joshknnd1982/echogppc-android/releases)
 - [Test steps for people with an Android phone](TESTING.md)
 
-**These are test builds. Nobody has run them on a real phone yet.** The maker has no
-Android device. Everything was tested on a PC as far as a PC can go; see "How it was
-tested" below. If you try it, please say what happened in an
+The links always give the newest version. Both apps install on Android 5.0 and later,
+on phones and tablets with ARM v8 (64-bit) or ARM v7 (32-bit) processors. Open each
+downloaded file on the phone to install it; "Install" below has the steps.
+
+**Nobody has run these apps on a real phone yet.** The maker has no Android device.
+Everything was tested on a PC as far as a PC can go; see "How it was tested" below. If
+you try them, please say what happened in an
 [issue](https://github.com/joshknnd1982/echogppc-android/issues).
+
+For Windows: [Echo GPPC for Windows](https://github.com/joshknnd1982/echogppc-sapi5/releases/latest),
+the same Echo as a SAPI 5 voice. More speech engines by the same maker:
+
+- [Keynote Gold](https://github.com/joshknnd1982/keynote-gold-c89/releases/latest):
+  the Keynote GOLD Multimedia synthesizer, 6 languages, for Windows, NVDA and Android.
+- [Infovox 230 Reborn](https://github.com/joshknnd1982/infovox-230-reborn/releases/latest):
+  the Infovox 230 synthesizer, 12 languages, for Windows, NVDA and Android.
 
 ## The two apps
 
@@ -59,9 +76,8 @@ What is different on Android:
 
 ## Install
 
-Download the two APK files from the
-[Releases page](https://github.com/joshknnd1982/echogppc-android/releases) on the
-phone and open them. Android asks once to allow installs from the browser or file
+On the phone, download the two APK files with the links under "Download" above, or
+from the [page of the newest release](https://github.com/joshknnd1982/echogppc-android/releases/latest), and open them. Android asks once to allow installs from the browser or file
 manager. Then open Settings, Accessibility, Text-to-speech output, and choose Echo
 GPPC as the preferred engine. [TESTING.md](TESTING.md) has every step.
 

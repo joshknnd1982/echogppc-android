@@ -9,10 +9,14 @@ TalkBack; they work the same with another screen reader or with none.
 
 ## 1. Install the two apps
 
-1. On the phone, open
-   <https://github.com/joshknnd1982/echogppc-android/releases> in the browser.
-2. In the newest release, under "Assets", download the file whose name starts with
-   `echogppc` and the file whose name starts with `tts-tester`. Both end in `.apk`.
+1. On the phone, open this link in the browser. It downloads Echo GPPC, the newest
+   version: <https://github.com/joshknnd1982/echogppc-android/releases/latest/download/echogppc.apk>
+2. Then open this one. It downloads TTS Tester:
+   <https://github.com/joshknnd1982/echogppc-android/releases/latest/download/tts-tester.apk>
+   Or open the page of the newest release, <https://github.com/joshknnd1982/echogppc-android/releases/latest>, and under "Assets" download
+   a file whose name starts with `echogppc` and one whose name starts with
+   `tts-tester`. Each is there twice, with and without the version number in its
+   name; the two are the same file.
 3. Open each downloaded file, from the browser's download message or from the Files
    app, in the Downloads folder.
 4. The first time, Android says that the browser, or the Files app, is not allowed to

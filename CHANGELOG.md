@@ -10,6 +10,22 @@ This file lists everything new in each build of Echo GPPC for Android and of TTS
 - **Your settings** are kept inside each app on the phone. Installing a newer build over an old one keeps them. Uninstalling an app removes them with the app.
 - Where a test says "Tell us", that is a question the maker wants answered. He has no Android phone, so every answer helps.
 
+## 1.0.0 (2026-12-14, release)
+
+The first full release. The two apps are the same as in test build 0.1.0; only the version number changed. The maker made it a full release so that people can find and download it easily. Nobody has run it on a real phone yet, so what you hear and how fast your phone answers is still what we want to know: please report it as "Before you start" says. For this build every test a PC can run was run again and passed: the changed emulator against the untouched one, the service code in a desktop Java, the code inside the APK on emulated ARM v8 and ARM v7 processors, and the checks of the finished APK files.
+
+### Version 1.0.0 of both apps
+Both apps now carry version 1.0.0 (Android's version code 2). They are signed with the same key as 0.1.0, so Android installs them over 0.1.0 as an update, and the settings stay.
+
+**How to test:** with 0.1.0 installed, install `echogppc-1.0.0.apk` and `tts-tester-1.0.0.apk` over it. Android should offer an update, with no message about a different signature. Open Settings, Apps, Echo GPPC: the version is 1.0.0; the same for TTS Tester. The Echo GPPC settings and the text and choices in TTS Tester are as you left them.
+
+**Tell us:** if Android refuses the update, or your settings are gone after it.
+
+### A download link that always gives the newest version
+Every release now also holds `echogppc.apk` and `tts-tester.apk`: the same files as the ones with the version number in the name. The README, TESTING.md and the release notes link to them through GitHub's "latest release", so the same link always downloads the newest version.
+
+**How to test:** on the phone, open the README on GitHub and choose "Download Echo GPPC, the speech engine". The browser downloads `echogppc.apk`. Open it: it installs just like `echogppc-1.0.0.apk`. Do the same with "Download TTS Tester".
+
 ## 0.1.0 (2026-12-14, test build)
 
 The first build. Nobody has run it on a real phone yet. It was tested on a PC only: the speech code gives the same samples as the original Echo emulator, also when run on emulated ARM v7 and ARM v8 processors, and the app's service code passes its tests in a desktop Java. How it sounds from a phone, and how fast a phone answers, is what this build is for finding out.
