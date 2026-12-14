@@ -289,12 +289,24 @@ public final class Engine {
 	 * emulator or to Textalker (Control-D, Control-E, Control-V): text from any app
 	 * must not be able to change the voice. With ranges, a mark of the emulator
 	 * goes before every word, and words gets each word's place in the text.
+	 *
+	 * Textalker takes 80 characters at a time. The emulator cuts a longer line
+	 * itself, after the last of , . : ; ? ! among the first 80 characters, and that
+	 * can be the point of "3.14", the comma of "1,000" or the colon of "10:30":
+	 * the number is then spoken as two. So a long line is cut here, before the
+	 * emulator sees it, and only at blanks: after the last word that ends a clause
+	 * if there is one, else between two words. Lines of 80 characters or less are
+	 * passed as they are. Only a single word of more than 80 characters is still
+	 * left to the emulator.
 	 */
 	public static byte[] prepare(CharSequence text, boolean ranges, List<int[]> words) {
 		int n = text.length();
 		StringBuilder out = new StringBuilder(n + (ranges ? n / 2 : 0) + 8);
-		boolean any = false;
+		boolean any = false, clause = false;
 		int i = 0;
+		int line = 0; // characters of the line that is being made, as the emulator counts them
+		int pause = -1; // where in out the line is best cut: the blank after its last word that ends a clause
+		int pauseLine = 0; // the characters of the line up to that blank, and the blank
 		while (i < n) {
 			char c = text.charAt(i);
 			if (Character.isWhitespace(c) || c < 0x20 || c == 0x7f) {
@@ -302,18 +314,50 @@ public final class Engine {
 					if (c == '\r' && i + 1 < n && text.charAt(i + 1) == '\n')
 						i++;
 					out.append('\r');
-				} else
-					out.append(' ');
+					line = 0;
+					pause = -1;
+				} else {
+					// a full line ends here, so that blanks at its end do not make it longer than Textalker takes
+					if (line >= LINE && pause >= 0) {
+						out.setCharAt(pause, '\r');
+						line -= pauseLine;
+						pause = -1;
+					}
+					if (line >= LINE) {
+						out.append('\r');
+						line = 0;
+					} else {
+						out.append(' ');
+						line++;
+						if (clause) {
+							pause = out.length() - 1;
+							pauseLine = line;
+						}
+					}
+				}
+				clause = false;
 				i++;
 				continue;
 			}
 			// a run of characters that are not blanks: a word with what clings to it
-			int token = i;
+			int token = i, width = 0;
 			while (i < n) {
 				c = text.charAt(i);
 				if (Character.isWhitespace(c) || c < 0x20 || c == 0x7f)
 					break;
+				width += c == '\u2026' ? 3 : 1; // the emulator writes three points for the sign of omission
 				i++;
+			}
+			if (line > 0 && line + width > LINE) {
+				if (pause >= 0) {
+					out.setCharAt(pause, '\r');
+					line -= pauseLine;
+					pause = -1;
+				}
+				if (line > 0 && line + width > LINE && out.charAt(out.length() - 1) == ' ') {
+					out.setCharAt(out.length() - 1, '\r');
+					line = 0;
+				}
 			}
 			any = true;
 			if (ranges && words != null && words.size() < MAX_MARKS) {
@@ -328,9 +372,21 @@ public final class Engine {
 				}
 			}
 			out.append(text, token, i);
+			line += width;
+			clause = endsClause(text, token, i);
 		}
 		return any ? out.toString().getBytes(StandardCharsets.UTF_8) : null;
 	}
+
+	/** Does this word end a clause: a , . : ; ? or ! at its end, or before the quotation marks and brackets that close there. */
+	private static boolean endsClause(CharSequence text, int from, int to) {
+		while (to > from && "\"')]}\u201d\u2019\u00bb".indexOf(text.charAt(to - 1)) >= 0)
+			to--;
+		return to > from && ",.:;?!".indexOf(text.charAt(to - 1)) >= 0;
+	}
+
+	/** The characters Textalker takes at a time; the emulator's own limit for a line. */
+	static final int LINE = 80;
 
 	/** The emulator keeps at most 2048 marks for one request. */
 	static final int MAX_MARKS = 2000;
@@ -379,10 +435,16 @@ public final class Engine {
 		}
 	}
 
-	/** Boot the emulator ahead of the first speech, so that the first request need not wait for it. Any thread. */
+	/**
+	 * Boot the emulator ahead of the first speech, so that the first request need
+	 * not wait for it. Any thread. Does nothing when an emulator is running, even
+	 * one of the other Textalker version: Android announces voices far more often
+	 * than it speaks with them, and a request boots the version it needs anyway.
+	 */
 	public void prepare(VoiceInfo voice, Prefs prefs) {
 		synchronized (speakLock) {
-			machine(version(voice, prefs));
+			if (handle == 0)
+				machine(version(voice, prefs));
 		}
 	}
 

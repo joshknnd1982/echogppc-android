@@ -3,6 +3,7 @@ package io.github.joshknnd1982.ttstester;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.media.AudioFormat;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -26,7 +27,7 @@ import java.util.Set;
 
 /**
  * TTS Tester: type text, pick any speech engine that is installed, a voice, a
- * speech rate, a pitch and a volume, and press Speak. The status line then says
+ * speech rate, a pitch and a volume, and press Play. The status line then says
  * what happened and how long the engine took to make its first sound.
  *
  * Accessibility: only Android's own controls, each with a visible label that
@@ -59,7 +60,7 @@ public class MainActivity extends Activity {
 	/** Of the request in progress. Written on the main thread and on the engine's threads. */
 	private volatile String lastId = "";
 	private volatile long askedAt, startedAt, firstAudioAt;
-	private volatile int sampleRate, audioBytes, pieces, piecesDone;
+	private volatile int sampleRate, frameBytes, audioBytes, pieces, piecesDone;
 	private int requests;
 
 	@Override
@@ -439,7 +440,7 @@ public class MainActivity extends Activity {
 		pieces = parts.size();
 		piecesDone = 0;
 		startedAt = firstAudioAt = 0;
-		sampleRate = audioBytes = 0;
+		sampleRate = frameBytes = audioBytes = 0;
 		askedAt = SystemClock.elapsedRealtime();
 		int result = TextToSpeech.SUCCESS;
 		for (int i = 0; i < parts.size() && result == TextToSpeech.SUCCESS; i++)
@@ -504,8 +505,12 @@ public class MainActivity extends Activity {
 
 		@Override
 		public void onBeginSynthesis(String id, int sampleRateInHz, int audioFormat, int channelCount) {
-			if (current(id) && sampleRate == 0)
+			if (current(id) && sampleRate == 0) {
 				sampleRate = sampleRateInHz;
+				// bytes of one moment of sound: 1 for 8-bit, 4 for floating point, else 2; times the channels
+				int sample = audioFormat == AudioFormat.ENCODING_PCM_8BIT ? 1 : audioFormat == AudioFormat.ENCODING_PCM_FLOAT ? 4 : 2;
+				frameBytes = sample * Math.max(1, channelCount);
+			}
 		}
 
 		@Override
@@ -525,16 +530,16 @@ public class MainActivity extends Activity {
 			long first = firstAudioAt != 0 ? firstAudioAt : startedAt;
 			if (first != 0)
 				message.append(firstAudioAt != 0 ? " The engine made its first sound " : " Speech started ").append(first - askedAt)
-					.append(" milliseconds after Speak was pressed.");
+					.append(" milliseconds after Play was pressed.");
 			if (sampleRate > 0 && audioBytes > 0)
-				message.append(" It made ").append(String.format(Locale.US, "%.1f", audioBytes / 2.0 / sampleRate))
+				message.append(" It made ").append(String.format(Locale.US, "%.1f", audioBytes / (double) Math.max(1, frameBytes) / sampleRate))
 					.append(" seconds of sound at ").append(sampleRate).append(" hertz.");
 			result(id, message.toString());
 		}
 
 		@Override
 		public void onStop(String id, boolean interrupted) {
-			// the Stop button already said so; a new Speak has its own message
+			// the Stop button already said so; a new Play has its own message
 		}
 
 		@Override

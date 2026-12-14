@@ -9,7 +9,7 @@
     <string name="label_rate">Speech rate</string>
     <string name="label_pitch">Pitch</string>
     <string name="label_volume">Volume</string>
-    <string name="button_speak">Speak</string>
+    <string name="button_speak">Play</string>
     <string name="button_stop">Stop</string>
     <string name="button_settings">Android\'s text-to-speech settings</string>
     <string name="label_status">Status</string>

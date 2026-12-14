@@ -1,0 +1,105 @@
+# Echo GPPC for Android
+
+The Echo speech synthesizer of the Apple II, as a voice for Android phones and
+tablets. With it comes TTS Tester, a small app to try any voice that is installed on
+a phone.
+
+- [What is new, and how to test it](CHANGELOG.md)
+- [Downloads: the APK files](https://github.com/joshknnd1982/echogppc-android/releases)
+- [Test steps for people with an Android phone](TESTING.md)
+
+**These are test builds. Nobody has run them on a real phone yet.** The maker has no
+Android device. Everything was tested on a PC as far as a PC can go; see "How it was
+tested" below. If you try it, please say what happened in an
+[issue](https://github.com/joshknnd1982/echogppc-android/issues).
+
+## The two apps
+
+**Echo GPPC** is the speech engine. Once installed, it is in Android's list of
+text-to-speech engines, and can be made the voice of the whole phone: TalkBack and
+every other app that speaks then speak with the Echo. It has three voices: Echo
+(follows the engine's setting), Echo with Textalker 3.1.3, and Echo with Textalker
+1.3. English only. It asks for no permission and cannot reach the internet. Its own
+screen has a test button and the Echo's settings: speed, pitch, monotone, volume,
+punctuation, spelling, and the speech chip's own controls.
+
+**TTS Tester** tests any speech engine on the phone, not only this one. It has an
+edit box for the text, lists to choose the engine, the voice, the speech rate, the
+pitch and the volume, a Play button and a Stop button. After speaking it says how
+many milliseconds the engine took to start. It is made of Android's standard controls
+only, each with a label, so that TalkBack reads all of it.
+
+Both are separate APK files. Both install on Android 5.0 and later, on phones with
+ARM v8 (64-bit) and ARM v7 (32-bit) processors.
+
+## This version of Echo
+
+It is the same Echo as
+[Echo GPPC for Windows](https://github.com/joshknnd1982/echogppc-sapi5): not a
+recording and not an imitation. An emulated 6502 processor runs the real Textalker
+program of the Echo cards, and an emulated TMS5220 speech chip makes the sound. The
+emulator is [EchoTalk](https://github.com/jaybird110127/echotalk) by Jayson Smith,
+compiled for Android from its source.
+
+What is different on Android:
+
+- **It answers at once.** The original emulator makes a whole phrase before the first
+  sound comes out. This one hands the sound to Android while the chip makes it, 20
+  milliseconds at a time.
+- **It stops at once.** A stop is noticed after every single step of the emulated
+  processor, also in the middle of a word, and leaves no trace in what is said next.
+- **Punctuation and spelling modes work.** In the Windows version these two settings
+  do nothing.
+- **Numbers stay whole.** Long lines are cut only between words, never at the point
+  of "3.14".
+- The samples are the same as the original emulator's, one for one. A test proves
+  that for 606 combinations of text and settings.
+
+[AUDIT.md](AUDIT.md) is the full audit of the Windows engine and the emulator.
+
+## Install
+
+Download the two APK files from the
+[Releases page](https://github.com/joshknnd1982/echogppc-android/releases) on the
+phone and open them. Android asks once to allow installs from the browser or file
+manager. Then open Settings, Accessibility, Text-to-speech output, and choose Echo
+GPPC as the preferred engine. [TESTING.md](TESTING.md) has every step.
+
+Uninstalling removes each app completely, with its settings.
+
+## Build
+
+No Gradle and no Android Studio: shell scripts call the Android SDK's own tools.
+[TOOLS.md](TOOLS.md) lists the tools and how to get them.
+
+```sh
+sh build_all.sh
+```
+
+builds both APK files into `build/` and runs every test. It runs in Git Bash on
+Windows, and on Linux and macOS.
+
+## How it was tested
+
+All of this passes on the maker's PC:
+
+- `test/pc_compare.sh`: the changed emulator against the untouched one, to the sample.
+- `android/test/run_desktop.sh`: the app's real service code in a desktop Java, over 120
+  checks: voices, the same samples as the original, rate, pitch, every setting, word
+  positions, stops.
+- `test/arm_check.sh`: the code that is in the APK, run on emulated ARM v8 and ARM v7
+  processors, gives the same samples as the PC.
+- `test/apk_check.sh`: signature, alignment, manifest, 16 KB memory pages.
+
+Not tested: anything on a real phone or in an Android emulator. How it sounds from a
+phone's speaker, and how fast a real phone answers, nobody knows yet.
+
+## Licenses
+
+The apps and scripts: MIT License, Copyright (c) 2026 Josh Kennedy
+([LICENSE](LICENSE)). EchoTalk: BSD 3-Clause, Jayson Smith. The speech chip code from
+MAME: BSD 3-Clause. Fake6502: public domain.
+
+The Textalker program files in `roms/` and inside the engine's APK belong to Street
+Electronics. They are proprietary and not licensed. Read [NOTICE.md](NOTICE.md)
+before you pass them on.

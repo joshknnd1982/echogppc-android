@@ -10,11 +10,12 @@
  *                through echotalk_read() and again through echotalk_stream(),
  *                then the cases only the port has (cancelling, punctuation).
  *   time         the port, timed (PC only; see timing()).
+ *   arm          the port's short list for an emulated ARM processor (arm_cases()).
  *
  * A line is "<way> <voice> <case>: <samples> <checksum> [marks]". The scripts
  * compare lines as text, so two builds agree when every sample agrees.
  *
- *   engine_check <folder with the textalker*.bin files> [time]
+ *   engine_check <folder with the textalker*.bin files> [time | arm]
  */
 #include "echotalk.h"
 #include "chunker.h"
@@ -388,6 +389,38 @@ static void cases(const char *way, int stream)
     }
 }
 
+/*
+ * Each setup once more on a machine just booted, with the first two texts. What a
+ * machine makes depends a little on what it spoke before (the same request twice
+ * can differ by a few samples), so answers that another program is to meet must
+ * start from a boot. android/test/DesktopTest.java meets these through the whole
+ * Android service.
+ */
+static void fresh_cases(const char *way, int stream)
+{
+    int r, s, x;
+    char name[96];
+    Take t;
+
+    for (r = 0; r < 2; r++)
+        for (s = 0; s < N_SETUPS; s++) {
+            echotalk *et = boot(&g_roms[r]);
+            apply(et, &SETUPS[s]);
+            for (x = 0; x < 2; x++) {
+                snprintf(name, sizeof name, "fresh-%s/%s", SETUPS[s].name, TEXTS[x].name);
+#ifndef REF
+                if (stream)
+                    render_stream(et, TEXTS[x].text, &t, 441, 0, 0);
+                else
+#endif
+                    render_read(et, TEXTS[x].text, &t, 0);
+                (void)stream;
+                take_print(way, g_roms[r].label, name, &t);
+            }
+            echotalk_destroy(et);
+        }
+}
+
 #ifndef REF
 /* The pieces Textalker is given for a text, as pump_one() in echotalk.c cuts it. */
 static int pieces_of(const char *text, size_t at[], size_t len[], int most)
@@ -534,6 +567,38 @@ static int mode_cases(void)
     return bad;
 }
 
+/*
+ * What test/arm_check.sh runs on an emulated ARM processor and holds against this
+ * computer's: every setup from a boot, read and streamed, then a request that is
+ * stopped and a text with marks after it. An emulated processor is slow, so this
+ * is the short list; it has every setup that does arithmetic with fractions (the
+ * resampler, the speed, the clock), which is where two processors could differ.
+ */
+static void arm_cases(void)
+{
+    int r;
+    Take t;
+
+    published();
+    fresh_cases("read", 0);
+    fresh_cases("stream", 1);
+    for (r = 0; r < 2; r++) {
+        echotalk *et = boot(&g_roms[r]);
+        int result;
+        echotalk_set_sample_rate(et, 22050);
+        render_stream(et, "Hello.", &t, 441, 0, 0);
+        result = render_stream(et, TEXTS[1].text, &t, 441, 3000, 0);
+        printf("stopped %s: result %d, ", g_roms[r].label, result);
+        take_print("stream", g_roms[r].label, "cut-phrase", &t);
+        render_stream(et, MARKED, &t, 441, 0, 0);
+        take_print("stream", g_roms[r].label, "after-stop/marked", &t);
+        render_read(et, "Hello.", &t, 0);
+        take_print("read", g_roms[r].label, "after-stream/hello", &t);
+        printf("faulted %s: %d, overruns %u\n", g_roms[r].label, echotalk_faulted(et), echotalk_overruns(et));
+        echotalk_destroy(et);
+    }
+}
+
 /* How long things take on this computer. Not compared with anything. */
 static void timing(void)
 {
@@ -598,14 +663,22 @@ int main(int argc, char **argv)
 #ifdef REF
     bad += published();
     cases("read", 0);
+    fresh_cases("read", 0);
 #else
     if (argc > 2 && strcmp(argv[2], "time") == 0) {
         timing();
         return 0;
     }
+    if (argc > 2 && strcmp(argv[2], "arm") == 0) {
+        arm_cases();
+        fflush(stdout);
+        return 0;
+    }
     bad += published();
     cases("read", 0);
+    fresh_cases("read", 0);
     cases("stream", 1);
+    fresh_cases("stream", 1);
     bad += cancel_cases();
     bad += mode_cases();
 #endif

@@ -3,7 +3,8 @@
 #
 # Builds test/engine_check.c twice for this computer: with engine/upstream/echotalk.c
 # (the untouched library) and with engine/src/echotalk.c (the port). Then compares,
-# line by line, for both Textalker versions, 21 settings and 13 texts:
+# line by line, for both Textalker versions, 21 settings and 13 texts, and each
+# setting once more on a machine just booted:
 #
 #   1. upstream read through its queue  =  the port read through its queue
 #   2. the port read through its queue  =  the port streamed block by block
@@ -14,6 +15,8 @@
 # of samples and a checksum of them, so "the same" means every sample.
 #
 #   ZIG=/path/to/zig sh test/pc_compare.sh           the comparison
+#   ZIG=/path/to/zig sh test/pc_compare.sh answers   the same, and write test/known_answers.txt
+#                                                    anew from the untouched library
 #   ZIG=/path/to/zig sh test/pc_compare.sh time      how fast the port is here
 #   ZIG=/path/to/zig sh test/pc_compare.sh measure   the figures of test/measure.c
 #
@@ -75,6 +78,7 @@ fi
 pub=$(grep -c '^published .*as published' "$OUT/port.txt" || true)
 echo "3. the figures EchoTalk publishes for its library (and the real card's swing of \"HI\"): $pub of 8 met"
 [ "$pub" -eq 8 ] || failed=1
+[ "$1" = answers ] && cp "$OUT/upstream.txt" test/known_answers.txt && echo "   test/known_answers.txt written anew"
 if cmp -s "$OUT/upstream.txt" test/known_answers.txt; then
     echo "   and all $cases cases are the same as the answers kept in test/known_answers.txt"
 else
