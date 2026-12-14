@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- android/build_apk.sh fills in package, version and name from android/app.conf. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="@PACKAGE@"
+    android:versionCode="@VERSION_CODE@"
+    android:versionName="@VERSION@">
+
+    <uses-sdk android:minSdkVersion="@MIN_SDK@" android:targetSdkVersion="@TARGET_SDK@" />
+
+    <!-- The app asks for no permission: no internet, no storage, nothing. -->
+
+    <application
+        android:label="@string/app_name"
+        android:allowBackup="true"
+        android:extractNativeLibs="true"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme"
+        android:hasCode="true">
+
+        <!-- directBootAware: the service may run before the phone is unlocked for the
+             first time after a restart, so that a screen reader can speak with it on
+             the lock screen. It reads only the app's own files and its settings, which
+             are kept in device-protected storage for that reason. -->
+        <service
+            android:name="io.github.joshknnd1982.echogppc.TtsService"
+            android:label="@string/app_name"
+            android:directBootAware="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.TTS_SERVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="android.speech.tts" android:resource="@xml/tts_engine" />
+        </service>
+
+        <activity
+            android:name="io.github.joshknnd1982.echogppc.SettingsActivity"
+            android:label="@string/app_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="io.github.joshknnd1982.echogppc.CheckVoiceData"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.speech.tts.engine.CHECK_TTS_DATA" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="io.github.joshknnd1982.echogppc.GetSampleText"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.speech.tts.engine.GET_SAMPLE_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,6 @@
+# Sources keep LF line endings on every computer; the shell scripts must.
+* text=auto eol=lf
+*.bin binary
+*.apk binary
+*.png binary
+*.keystore binary

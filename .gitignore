@@ -1,0 +1,5 @@
+# everything the build scripts make
+build/
+# signing keys never go into the repository
+*.keystore
+*.jks
