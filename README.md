@@ -38,7 +38,12 @@ every other app that speaks then speak with the Echo. It has three voices: Echo
 (follows the engine's setting), Echo with Textalker 3.1.3, and Echo with Textalker
 1.3. English only. It asks for no permission and cannot reach the internet. Its own
 screen has a test button and the Echo's settings: speed, pitch, monotone, volume,
-punctuation, spelling, and the speech chip's own controls.
+punctuation, spelling, and the speech chip's own controls. At its end is a debug log
+(on from the start, never with the words that were spoken, never sent by itself) that
+can be sent or saved with a report of the phone, for fault reports. A screen reader is
+never left silent by Echo: the volume cannot be set too low to hear, a request in
+another language is spoken anyway, every failed request ends with an error the screen
+reader is told about, and a request that gives no sound for 10 seconds is stopped.
 
 **TTS Tester** tests any speech engine on the phone, not only this one. It has an
 edit box for the text, lists to choose the engine, the voice, the speech rate, the

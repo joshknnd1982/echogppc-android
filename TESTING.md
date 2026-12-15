@@ -96,6 +96,9 @@ Josh directly. Please include:
 8. In TTS Tester: was every control read with a name? Was anything confusing?
 9. After a restart: speech on the lock screen?
 10. Anything else you noticed.
+11. The debug log: open Echo GPPC, go to "Debug log" at the end, choose "Send the
+    debug log", and send it with your report. It holds no words that were spoken.
+    Send it every time speech stopped or something sounded wrong.
 
 ## To remove the apps
 

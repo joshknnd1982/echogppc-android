@@ -172,3 +172,24 @@ bytes, and the checksums file lists all of them. The links in the README and in
 TESTING.md use GitHub's `releases/latest/download/echogppc.apk`, which always gives
 the newest release's file; they break if a release lacks the files without the
 version.
+
+**D39. The volume has a floor.** A friend lost all speech with a screen reader after
+installing the engines (2026-12-14). Echo's lowest settings (Textalker volume 0,
+Loudness 10) were about 44 dB below normal, next to silence. Now Textalker volume goes
+from 10 to 15 and Loudness from 50 to 300; a lower stored value is held at the lowest.
+Quieter speech is for the phone's volume keys, which a screen reader user can always
+reach. The volume is set when the emulator boots, before the first sound.
+
+**D40. A request never ends without an answer, and a stuck one is stopped.** Every
+request ends with `done`, or with `start` then `error`, so a screen reader can change
+to another engine. A fault in the Java code is caught and logged instead of ending
+the app. A watchdog stops a request that gives no sound for 10 seconds; time while
+Android holds the audio does not count.
+
+**D41. A debug log on the phone, on by default** (the owner's rule 0.15). Two files of
+at most 256 KB in the device-protected storage, written by a low-priority thread so
+speech never waits for it; it never holds the spoken words, a password, key or account
+name, and never leaves the phone by itself ("Send the debug log" and "Save the debug
+log to a file" are the user's choice). It starts with a report of the phone and a
+silent self-test. The same classes (`DebugLog`, `Watchdog`, `PhoneInfo`) are in the
+Infovox, Keynote and SBTalker apps.

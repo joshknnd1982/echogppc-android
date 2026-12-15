@@ -38,7 +38,7 @@ $CC $NATIVE_COMMON -shared -fPIC $ENGINE_CFLAGS -I"$JAVA_HOME/include" -I"$JAVA_
 echo "java"
 "$JAVA_HOME/bin/javac" -nowarn --release 8 -encoding UTF-8 -d "$OUT/classes" \
     $(find android/test/fakeandroid -name '*.java') \
-    $SRC/NativeEcho.java $SRC/Engine.java $SRC/TtsService.java android/test/DesktopTest.java 2>&1 | grep -v "^Note: \|^warning: \[options\]\|^1 warning" || true
+    $SRC/NativeEcho.java $SRC/Engine.java $SRC/TtsService.java $SRC/DebugLog.java $SRC/Watchdog.java android/test/DesktopTest.java 2>&1 | grep -v "^Note: \|^warning: \[options\]\|^1 warning" || true
 [ -f "$OUT/classes/DesktopTest.class" ] || { echo "the Java code does not compile"; exit 1; }
 
 "$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 -Djava.library.path="$OUT" -cp "$OUT/classes" DesktopTest roms test/known_answers.txt

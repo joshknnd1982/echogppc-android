@@ -107,10 +107,11 @@ public final class Engine {
 	public static final Setting PITCH = Setting.number("pitch", "Pitch", 24, 1, 63,
 		"Textalker's pitch number. 24 is the Echo's own voice, about 118 hertz. A higher number is a higher voice. Android's pitch setting moves the voice from here.");
 	public static final Setting MONOTONE = Setting.toggle("monotone", "Monotone", false, "The voice keeps one pitch, like a robot.");
-	public static final Setting VOLUME = Setting.number("volume", "Textalker volume", 12, 0, 15,
-		"The Echo's own volume command. 12 is the Echo's own. From 9 up the loudest sounds are clipped, as on the real card.");
-	public static final Setting LOUDNESS = Setting.number("loudness", "Loudness, percent", 100, 10, 300,
-		"Makes the finished sound quieter or louder. Above 100 the loudest sounds are clipped more.");
+	public static final Setting VOLUME = Setting.number("volume", "Textalker volume", 12, 10, 15,
+		"The Echo's own volume command. 12 is the Echo's own. From 9 up the loudest sounds are clipped, as on the real card. "
+			+ "It cannot be set below 10, so that a screen reader is never left too quiet to hear; make speech quieter with the phone's own volume keys.");
+	public static final Setting LOUDNESS = Setting.number("loudness", "Loudness, percent", 100, 50, 300,
+		"Makes the finished sound quieter or louder. Above 100 the loudest sounds are clipped more. It cannot be set below 50.");
 	public static final Setting PUNCTUATION = Setting.choice("punctuation", "Punctuation", "some", new String[] {"none", "some", "all"},
 		new String[] {"None", "Some", "All"}, "How many punctuation marks and signs Textalker says by name.");
 	public static final Setting SPELL = Setting.toggle("spell", "Spell every word", false,
@@ -443,9 +444,17 @@ public final class Engine {
 	 */
 	public void prepare(VoiceInfo voice, Prefs prefs) {
 		synchronized (speakLock) {
-			if (handle == 0)
-				machine(version(voice, prefs));
+			// the volume is the user's (the Echo's own by default) from the moment the emulator is up
+			if (handle == 0 && machine(version(voice, prefs)) != 0) {
+				set(handle, NativeEcho.VOLUME, number(prefs, VOLUME));
+				set(handle, NativeEcho.GAIN, gain(prefs));
+			}
 		}
+	}
+
+	/** The loudness setting as the emulator's gain, 256 for 100 percent. */
+	static int gain(Prefs prefs) {
+		return (int) Math.round(number(prefs, LOUDNESS) * 256 / 100.0);
 	}
 
 	/**
@@ -472,7 +481,7 @@ public final class Engine {
 			String punctuation = choice(prefs, PUNCTUATION);
 			set(h, NativeEcho.PUNCTUATION, punctuation.equals("all") ? 2 : punctuation.equals("none") ? 0 : 1);
 			set(h, NativeEcho.LETTER_MODE, isOn(prefs, SPELL) ? 1 : 0);
-			set(h, NativeEcho.GAIN, (int) Math.round(number(prefs, LOUDNESS) * 256 / 100.0));
+			set(h, NativeEcho.GAIN, gain(prefs));
 
 			final List<int[]> words = new ArrayList<int[]>();
 			byte[] bytes = prepare(text, ranges, words);

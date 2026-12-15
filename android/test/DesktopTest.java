@@ -6,8 +6,10 @@ import android.speech.tts.SynthesisRequest;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 
+import io.github.joshknnd1982.echogppc.DebugLog;
 import io.github.joshknnd1982.echogppc.Engine;
 import io.github.joshknnd1982.echogppc.TtsService;
+import io.github.joshknnd1982.echogppc.Watchdog;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
@@ -378,7 +380,10 @@ public class DesktopTest {
 
 		check(same(fromBoot(100, 100, "pitch", "63"), "pitchhigh"), "pitch number 63: the samples of upstream");
 		check(same(fromBoot(100, 100, "pitch", "30", "monotone", Boolean.TRUE), "monotone"), "monotone at pitch 30: the samples of upstream");
-		check(same(fromBoot(100, 100, "volume", "4"), "quiet"), "Textalker volume 4: the samples of upstream");
+		Callback four = fromBoot(100, 100, "volume", "4"), ten = fromBoot(100, 100, "volume", "10");
+		check(clean(four) && !same(four, "quiet") && sum(four.bytes()).equals(sum(ten.bytes())),
+			"a stored Textalker volume of 4 is spoken at 10, the lowest the setting allows");
+		check(Engine.VOLUME.min == 10 && Engine.LOUDNESS.min == 50, "Textalker volume cannot go below 10, loudness not below 50");
 		check(same(fromBoot(100, 100, "volume", "15"), "loud"), "Textalker volume 15: the samples of upstream");
 		check(same(fromBoot(100, 100, "worddelay", "5"), "delay"), "pause between words 5: the samples of upstream");
 		check(same(fromBoot(100, 100, "framerate", "2"), "frame2"), "chip frame rate 2: the samples of upstream");
@@ -637,6 +642,77 @@ public class DesktopTest {
 		check(sum(speak("Hello.").bytes()).equals(answer("v313", "default22k", "hello")), "and afterwards a booted engine speaks as upstream");
 	}
 
+	// ---- never silent: volume, watchdog, debug log ----------------------------------------------
+
+	static void neverSilent() throws Exception {
+		Callback normal = speak(PHRASE);
+		check(peak(normal.bytes()) >= 16384, "loud by default: peak " + peak(normal.bytes()) + " of 32767");
+		stored.put("volume", "0");
+		stored.put("loudness", "10");
+		Callback low = speak(PHRASE);
+		stored.clear();
+		check(clean(low) && peak(low.bytes()) >= peak(normal.bytes()) / 4, "the lowest stored volume and loudness still speak loud enough: peak "
+			+ peak(low.bytes()));
+		String report = TtsService.selfTest(TtsService.engine(app), TtsService.defaultVoice(TtsService.engine(app)), TtsService.prefs(app));
+		check(report.contains("result 0") && !report.contains("SILENT"), "the self-test speaks and measures: " + report);
+		System.out.println("  " + report);
+
+		final int[] fired = {0};
+		Watchdog w = new Watchdog(100, new Runnable() {
+			@Override
+			public void run() {
+				fired[0]++;
+			}
+		});
+		w.begin();
+		Thread.sleep(400);
+		check(w.end() && fired[0] == 1, "an emulator stuck without sound is stopped once: " + fired[0]);
+		w.begin();
+		for (int i = 0; i < 8; i++) {
+			Thread.sleep(40);
+			w.out();
+			w.in();
+		}
+		check(!w.end() && fired[0] == 1, "an emulator that keeps giving sound is left alone");
+		w.begin();
+		w.out();
+		Thread.sleep(400);
+		check(!w.end() && fired[0] == 1, "time while Android holds the sound does not count");
+		w.close();
+	}
+
+	static String readFile(File f) throws Exception {
+		return f.isFile() ? new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8") : "";
+	}
+
+	static void debugLog(File dir) throws Exception {
+		DebugLog.flush(3000);
+		String log = readFile(new File(dir, DebugLog.FILE));
+		check(log.contains("service starts") && log.contains("service ends"), "the log says when the service starts and ends");
+		check(log.contains("self-test with") && !log.contains("SILENT"), "the log has the self-test at the start, with sound");
+		check(log.contains("speak #") && log.contains("characters") && log.contains("first sound after") && log.contains(": done"),
+			"the log has a line for each request");
+		check(!log.contains("Hello") && !log.contains("Guten") && !log.contains("Settings"), "the log never holds the words that were spoken");
+		check(log.contains("load language fra-FRA-:"), "the log has the languages Android asked for");
+		StringBuilder big = new StringBuilder();
+		for (int i = 0; i < 190; i++)
+			big.append('x');
+		for (int i = 0; i < 3000; i++) {
+			DebugLog.log(i + " " + big);
+			if (i % 500 == 0)
+				DebugLog.flush(3000);
+		}
+		DebugLog.flush(3000);
+		File now = new File(dir, DebugLog.FILE), old = new File(dir, DebugLog.OLD_FILE);
+		check(old.isFile() && now.length() <= DebugLog.MAX_BYTES + 120000 && old.length() <= DebugLog.MAX_BYTES + 120000,
+			"the log is two files of about 256 KB at most: " + now.length() + " and " + old.length() + " bytes");
+		String read = DebugLog.read(10000);
+		check(read.length() <= 10100 && read.contains("2999 x"), "reading the log gives its newest part");
+		DebugLog.clear();
+		DebugLog.flush(3000);
+		check(!old.isFile() && readFile(now).contains("cleared") && readFile(now).length() < 200, "clear deletes it");
+	}
+
 	static void timing() {
 		String[] texts = {"a", "Settings", PHRASE, LONG};
 		for (String t : texts) {
@@ -666,9 +742,16 @@ public class DesktopTest {
 			}
 		}
 		in.close();
+		File logs = new File(System.getProperty("java.io.tmpdir"), "echo-desktop-test-log-" + System.nanoTime());
+		DebugLog.open(logs);
 		app = new Service();
 		app.onCreate();
-		String[] names = {"voices", "the same samples as upstream", "rate and pitch", "settings", "text", "word places", "stopping"};
+		// the service boots the emulator and speaks a word into nothing on a thread of its own: wait for it
+		for (int i = 0; i < 100 && !readFile(new File(logs, DebugLog.FILE)).contains("self-test with"); i++) {
+			DebugLog.flush(100);
+			Thread.sleep(50);
+		}
+		String[] names = {"voices", "the same samples as upstream", "rate and pitch", "settings", "text", "word places", "stopping", "never silent"};
 		for (int i = 0; i < names.length; i++) {
 			int before = failures, done = checks;
 			switch (i) {
@@ -690,8 +773,11 @@ public class DesktopTest {
 			case 5:
 				ranges();
 				break;
-			default:
+			case 6:
 				stopping();
+				break;
+			default:
+				neverSilent();
 				break;
 			}
 			System.out.println(names[i] + ": " + (checks - done) + " checks, " + (failures - before) + " failed");
@@ -699,6 +785,9 @@ public class DesktopTest {
 		System.out.println("how fast, through the service, on this computer:");
 		timing();
 		app.onDestroy();
+		int before = failures, done = checks;
+		debugLog(logs);
+		System.out.println("debug log: " + (checks - done) + " checks, " + (failures - before) + " failed");
 		System.out.println(failures == 0 ? "desktop test: passed, " + checks + " checks" : "desktop test: FAILED, " + failures + " of " + checks + " checks");
 		System.exit(failures == 0 ? 0 : 1);
 	}

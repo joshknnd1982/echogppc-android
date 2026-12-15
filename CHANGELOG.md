@@ -10,6 +10,48 @@ This file lists everything new in each build of Echo GPPC for Android and of TTS
 - **Your settings** are kept inside each app on the phone. Installing a newer build over an old one keeps them. Uninstalling an app removes them with the app.
 - Where a test says "Tell us", that is a question the maker wants answered. He has no Android phone, so every answer helps.
 
+## 1.0.1 (2026-12-14, release)
+
+A friend installed the speech engines of this family on an Android 13 phone and lost all speech with his screen reader. Nothing here can show what happened on that phone: there is no phone to try it on, and 1.0.0 kept no log. At the default settings Echo is loud (checked on a PC), so the volume alone does not explain it. But the audit found faults that could leave a screen reader silent or too quiet to hear, and they are fixed here. Echo GPPC 1.0.1 also keeps a debug log on the phone, so the next report can show what the engine did. TTS Tester did not change: this release holds the same `tts-tester-1.0.0.apk` as 1.0.0.
+
+What was run on the PC, all of `sh build_all.sh`: the changed emulator against the untouched one, the service's real code with the emulator in a desktop Java (141 checks, 0 failed), the code inside the APK on emulated ARM v8 and ARM v7 processors (184 lines each, from the sources and from the APK, the same as on the PC to the sample), and the checks of the finished APK files (the same key as 1.0.0, Android 5.0 and later, both ARM kinds, 16 KB pages, no permissions, version 1.0.1 and version code 3). Nothing ran on a phone or in an Android emulator.
+
+### The volume can no longer be set so low that a screen reader cannot be heard
+In 1.0.0 "Textalker volume" went down to 0 and "Loudness, percent" down to 10. At Textalker volume 0 Echo was about 24 dB quieter than normal, and Loudness 10 took away 20 dB more: on a phone's speaker that is next to silence. Now Textalker volume goes from 10 to 15 (12 is the Echo's own, as before) and Loudness from 50 to 300 (100 as before). A lower value saved by 1.0.0 is spoken at the new lowest. To make speech quieter, use the phone's own volume keys. Echo also gets its volume when the emulator starts, before the first sound.
+
+**How to test:** open Echo GPPC, find "Textalker volume" and open it: the lowest choice is 10. Find "Loudness, percent": the lowest is 50. Choose both lowest, then "Speak a test sentence": quieter, but clear. Then "Reset the settings".
+
+**Tell us:** if Echo is too loud or too quiet on your phone at the defaults.
+
+### The screen reader is always told when speech fails
+Every request now ends with sound or with an error that the asking app is told about, so that a screen reader can change to another voice. In 1.0.0 a fault in the app's own code during speech ended the app. Such a fault is now written to the debug log instead, and the request ends with an error.
+
+**How to test:** nothing to do on purpose. Use the phone with TalkBack for some minutes. If the voice ever stops, send the debug log (see below): an ERROR line says why.
+
+### A stuck emulator is stopped after 10 seconds
+If the emulator works for 10 seconds on one request without giving any sound, it is stopped and the screen reader is told, so that the phone is not left silent. This should never happen; if it does, the debug log has a line that starts with WATCHDOG.
+
+**How to test:** nothing to do on purpose. If speech ever stops, look for WATCHDOG in the debug log.
+
+### A debug log, to find faults on a phone
+Echo GPPC now keeps a log of what the engine does. It is on from the start. It holds: the phone's make, model and Android version, its processor, the volume of each sound (accessibility, media, ring and the others), which engine is the phone's voice and which screen reader is on, Echo's settings, why the app ended the last times (Android 11 and later), how loud a test word came out when Echo started, and one line for each thing spoken: how many characters, which app asked, language, voice, rate, pitch, how long until the first sound, how long the sound was, and how it ended. It never holds the words that were spoken. It takes at most about 512 KB (two files of 256 KB) and never leaves the phone by itself. The same lines also go to Android's own log under the tag SpeechEngine.
+
+At the end of Echo GPPC's screen, under "Debug log": "Keep a debug log" turns it on and off; "Send the debug log" shares it, with a report of the phone, to an e-mail or chat app you choose; "Save the debug log to a file" writes it to a text file you choose; "Clear the debug log" empties it.
+
+**How to test:** open Echo GPPC and go to "Debug log" at the end. "Keep a debug log" is checked. Make Echo the phone's voice and use TalkBack for a minute. Back in Echo GPPC, choose "Send the debug log" and send it to yourself by e-mail. It starts with a report of the phone and has a line that starts with "speak #" for each thing said; none of the words that were spoken are in it. Then try "Save the debug log to a file" and "Clear the debug log".
+
+**Tell us:** send the log with every report. It shows what the engine did.
+
+### A silent self-test when Echo starts
+When Echo starts, it speaks the word "Ready." into nothing (you do not hear it) and writes into the debug log how long the sound was and how loud. So the log shows whether Echo makes sound at all on that phone.
+
+**How to test:** send the debug log. Near its start is a line "self-test with" that ends with "peak ... dB below full scale" and not with "SILENT".
+
+### Version 1.0.1
+Echo GPPC is now version 1.0.1 (Android's version code 3), signed with the same key as 1.0.0, so Android installs it over 1.0.0 as an update and the settings stay.
+
+**How to test:** with 1.0.0 installed, install `echogppc-1.0.1.apk` over it. Android offers an update, with no message about a different signature. Settings, Apps, Echo GPPC: the version is 1.0.1.
+
 ## 1.0.0 (2026-12-14, release)
 
 The first full release. The two apps are the same as in test build 0.1.0; only the version number changed. The maker made it a full release so that people can find and download it easily. Nobody has run it on a real phone yet, so what you hear and how fast your phone answers is still what we want to know: please report it as "Before you start" says. For this build every test a PC can run was run again and passed: the changed emulator against the untouched one, the service code in a desktop Java, the code inside the APK on emulated ARM v8 and ARM v7 processors, and the checks of the finished APK files.

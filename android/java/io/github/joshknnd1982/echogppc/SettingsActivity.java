@@ -2,6 +2,7 @@ package io.github.joshknnd1982.echogppc;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.CheckBoxPreference;
@@ -16,16 +17,26 @@ import android.speech.tts.TextToSpeech;
 import android.text.InputType;
 import android.widget.Toast;
 
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 /**
  * The settings of the engine: a plain list that a screen reader reads top to
  * bottom. Numbers are typed, choices are picked from a list, switches are check
  * boxes; each line says its value and what it does. Built from Engine.settings().
  * The old preference classes of Android are used on purpose: they need no extra
  * library, work from Android 5 on, and TalkBack reads them as it reads Android's
- * own settings.
+ * own settings. The last part is the debug log: on or off, send it, save it to a
+ * file, clear it.
  */
 @SuppressWarnings("deprecation")
 public class SettingsActivity extends PreferenceActivity {
+	private static final int SAVE_LOG = 3;
+	/** What fits in a message to an e-mail or chat app (Android refuses much bigger ones). */
+	private static final int SEND_CHARS = 180000;
 	private Engine engine;
 	private TextToSpeech tts;
 	private boolean ttsReady;
@@ -33,6 +44,7 @@ public class SettingsActivity extends PreferenceActivity {
 	@Override
 	protected void onCreate(Bundle state) {
 		super.onCreate(state);
+		TtsService.openLog(this);
 		engine = TtsService.engine(this);
 		setTitle(engine.name());
 		// where the service reads the settings, also before the phone's first unlock
@@ -98,6 +110,7 @@ public class SettingsActivity extends PreferenceActivity {
 				say("The settings are reset.");
 			}
 		}));
+		addLog(screen);
 		String version = "";
 		try {
 			version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
@@ -112,6 +125,103 @@ public class SettingsActivity extends PreferenceActivity {
 			+ "echogppc-android.");
 		about.setSelectable(false);
 		more.addPreference(about);
+	}
+
+	/** The debug log's own part of the screen. */
+	private void addLog(PreferenceScreen screen) {
+		PreferenceCategory log = new PreferenceCategory(this);
+		log.setTitle("Debug log");
+		screen.addPreference(log);
+		CheckBoxPreference keep = new CheckBoxPreference(this);
+		keep.setKey(TtsService.DEBUG_LOG_KEY);
+		keep.setTitle("Keep a debug log");
+		keep.setSummary("Writes down what the engine does, without the words it speaks, so that a fault can be found. "
+			+ "The log stays on this phone unless you send it.");
+		keep.setDefaultValue(Boolean.TRUE);
+		keep.setPersistent(true);
+		keep.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+			@Override
+			public boolean onPreferenceChange(Preference preference, Object value) {
+				DebugLog.setEnabled(Boolean.TRUE.equals(value));
+				return true;
+			}
+		});
+		log.addPreference(keep);
+		log.addPreference(action("Send the debug log", "Shares the log, with a report of this phone, to an e-mail or chat app you choose.",
+			new Runnable() {
+				@Override
+				public void run() {
+					sendLog();
+				}
+			}));
+		log.addPreference(action("Save the debug log to a file", "Writes the whole log, with a report of this phone, to a text file you choose.",
+			new Runnable() {
+				@Override
+				public void run() {
+					try {
+						startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
+							.putExtra(Intent.EXTRA_TITLE, "echo-gppc-debug-log-" + new SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.US).format(new Date())
+								+ ".txt"), SAVE_LOG);
+					} catch (RuntimeException e) {
+						say("This phone has no file picker. Send the log instead.");
+					}
+				}
+			}));
+		log.addPreference(action("Clear the debug log", "Deletes what the log holds so far.", new Runnable() {
+			@Override
+			public void run() {
+				DebugLog.clear();
+				say("The debug log is cleared.");
+			}
+		}));
+	}
+
+	/** The report of the phone as it is now, then the log. */
+	private String logText(int maxChars) {
+		StringBuilder out = new StringBuilder();
+		TtsService.Phone phone = TtsService.phone();
+		if (phone != null) {
+			try {
+				out.append(phone.report(this, engine)).append("\n\n");
+			} catch (Throwable t) {
+				out.append("report failed: ").append(t).append("\n\n");
+			}
+		}
+		if (!DebugLog.trouble().isEmpty())
+			out.append("The log could not always be written: ").append(DebugLog.trouble()).append("\n\n");
+		out.append(DebugLog.read(maxChars - out.length()));
+		return out.toString();
+	}
+
+	private void sendLog() {
+		DebugLog.log("the user sends the debug log");
+		Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, engine.name() + " debug log")
+			.putExtra(Intent.EXTRA_TEXT, logText(SEND_CHARS));
+		try {
+			startActivity(Intent.createChooser(send, "Send the debug log"));
+		} catch (RuntimeException e) {
+			say("No app on this phone can send it. Save it to a file instead.");
+		}
+	}
+
+	@Override
+	protected void onActivityResult(int request, int result, Intent data) {
+		super.onActivityResult(request, result, data);
+		if (request != SAVE_LOG || result != RESULT_OK || data == null || data.getData() == null)
+			return;
+		Uri uri = data.getData();
+		try {
+			DebugLog.log("the user saves the debug log to a file");
+			OutputStream out = getContentResolver().openOutputStream(uri);
+			try {
+				out.write(logText(4 * DebugLog.MAX_BYTES).getBytes(StandardCharsets.UTF_8));
+			} finally {
+				out.close();
+			}
+			say("The debug log was saved.");
+		} catch (Exception e) {
+			say("That did not work: " + e.getMessage());
+		}
 	}
 
 	private Preference action(String title, String summary, final Runnable run) {
@@ -194,6 +304,7 @@ public class SettingsActivity extends PreferenceActivity {
 					}
 				}
 				preference.setSummary(summary(s, text));
+				DebugLog.log("setting " + s.key + " = " + text);
 				return true;
 			}
 		});

@@ -78,6 +78,9 @@ for abi in $ABIS; do
     "$TC/clang" $flags -std=c99 -Wall -Wextra -Iengine/src -c android/jni/echo_jni.c -o "$obj/echo_jni.o"
     "$TC/clang" --target=$target -shared -Wl,-soname,libechogppc.so -Wl,--gc-sections -Wl,--no-undefined \
         -Wl,-z,max-page-size=16384 -o "$OUT/apk/lib/$abi/libechogppc.so" "$obj"/*.o -lm
+    # the library with its names, to turn a crash trace from a phone into places in the code
+    mkdir -p "$OUT/symbols/$abi"
+    cp "$OUT/apk/lib/$abi/libechogppc.so" "$OUT/symbols/$abi/"
     "$TC/llvm-strip" --strip-unneeded "$OUT/apk/lib/$abi/libechogppc.so"
     echo "[$abi] libechogppc.so, $(wc -c <"$OUT/apk/lib/$abi/libechogppc.so") bytes"
 done
