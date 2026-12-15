@@ -11,12 +11,14 @@ TalkBack; they work the same with another screen reader or with none.
 
 1. On the phone, open this link in the browser. It downloads Echo GPPC, the newest
    version: <https://github.com/joshknnd1982/echogppc-android/releases/latest/download/echogppc.apk>
-2. Then open this one. It downloads TTS Tester:
-   <https://github.com/joshknnd1982/echogppc-android/releases/latest/download/tts-tester.apk>
-   Or open the page of the newest release, <https://github.com/joshknnd1982/echogppc-android/releases/latest>, and under "Assets" download
-   a file whose name starts with `echogppc` and one whose name starts with
-   `tts-tester`. Each is there twice, with and without the version number in its
-   name; the two are the same file.
+2. Then open this one. It downloads TTS Tester, which has its own repository:
+   <https://github.com/joshknnd1982/tts-tester-android/releases/latest/download/tts-tester.apk>
+   Or open the page of the newest release of each,
+   <https://github.com/joshknnd1982/echogppc-android/releases/latest> and
+   <https://github.com/joshknnd1982/tts-tester-android/releases/latest>, and under "Assets" download the file whose
+   name starts with `echogppc` and the one whose name starts with `tts-tester`.
+   Each is there twice, with and without the version number in its name; the two
+   are the same file.
 3. Open each downloaded file, from the browser's download message or from the Files
    app, in the Downloads folder.
 4. The first time, Android says that the browser, or the Files app, is not allowed to
@@ -82,8 +84,8 @@ settings" puts everything back.
 
 ## 6. What to report
 
-Write an issue at <https://github.com/joshknnd1982/echogppc-android/issues>, or tell
-Josh directly. Please include:
+Write an issue at <https://github.com/joshknnd1982/echogppc-android/issues> (for TTS
+Tester itself: <https://github.com/joshknnd1982/tts-tester-android/issues>), or tell Josh directly. Please include:
 
 1. The phone's make and model, and the Android version (Settings, About phone).
 2. The screen reader and its version.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Looks into the two finished APK files and says what is in them, without a phone:
+# Looks into the finished APK file and says what is in it, without a phone:
 # the signature, the alignment, the manifest (what Android is told about the app),
 # the processors the engine's library is for, that the library loads on phones with
 # 16 KB memory pages, what it asks of Android, and that the Textalker files in the
@@ -7,8 +7,8 @@
 #
 #   ANDROID_HOME=/path/to/android-sdk JAVA_HOME=/path/to/jdk sh test/apk_check.sh
 #
-# Run android/build_apk.sh and tester/build_apk.sh first. Ends with "apk_check:
-# passed" or with a list of what is wrong.
+# Run android/build_apk.sh first. Ends with "apk_check: passed" or with a list of
+# what is wrong. TTS Tester has its own check in its own repository, tts-tester-android.
 set -e
 cd "$(dirname "$0")/.."
 : "${ANDROID_HOME:?set ANDROID_HOME to the Android SDK}"
@@ -92,14 +92,5 @@ for abi in arm64-v8a armeabi-v7a; do
     if [ "$need" = "libc.so libdl.so libm.so " ] || [ "$need" = "libc.so libm.so " ]; then echo "  ok: $abi: needs only Android's C and math libraries ($need)"; else bad "$abi: needs other libraries: $need"; fi
     if [ "$(cut -d' ' -f3 "$n.$abi.exports.txt" | tr '\n' ' ')" = "JNI_OnLoad " ]; then echo "  ok: $abi: shows one name to the outside, JNI_OnLoad"; else bad "$abi: shows other names: $(cut -d' ' -f3 "$n.$abi.exports.txt" | tr '\n' ' ')"; fi
 done
-
-echo "== the tester app"
-. tester/app.conf
-common "build/tester/$APK_NAME-$VERSION.apk" tester
-want "$n.badging.txt" "^package: name='io.github.joshknnd1982.ttstester' versionCode='$VERSION_CODE' versionName='$VERSION'" "name and version $VERSION"
-wantnot "$n.badging.txt" "^native-code" "no processor code at all, so it runs on ARM v7, ARM v8 and any other processor"
-if [ -d "$n/lib" ]; then bad "there is a lib folder in the tester"; fi
-want "$n.manifest.txt" "android.intent.action.TTS_SERVICE" "may see the speech engines that are installed (needed from Android 11)"
-want "$n.manifest.txt" "android.intent.category.LAUNCHER" "has an entry in the list of apps"
 
 if [ "$wrong" -eq 0 ]; then echo "apk_check: passed"; else echo "apk_check: FAILED, $wrong wrong"; exit 1; fi

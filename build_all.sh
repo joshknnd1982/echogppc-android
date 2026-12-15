@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds both APK files and runs every test. Made and run in Git Bash on Windows;
+# Builds the APK file and runs every test. Made and run in Git Bash on Windows;
 # written for Linux and macOS too, but not tried there.
 #
 #   sh build_all.sh           everything; the ARM test alone takes about 20 minutes
@@ -10,7 +10,8 @@
 # KEYSTORE, and without $HOME/tools/keys/android-test.keystore, the APK files are
 # signed with Android's debug key (see android/build_apk.sh).
 #
-# The APK files come out in build/android and build/tester.
+# The APK file comes out in build/android. TTS Tester, the tester app, has its own
+# repository since 2026-12-15: https://github.com/joshknnd1982/tts-tester-android
 set -e
 cd "$(dirname "$0")"
 TOOLS=${TOOLS:-$HOME/tools}
@@ -27,25 +28,21 @@ step() {
     echo
     echo "==== $1"
 }
-step "1 of 6: the changed emulator against the untouched one, on this computer"
+step "1 of 5: the changed emulator against the untouched one, on this computer"
 sh test/pc_compare.sh
-step "2 of 6: the engine app"
+step "2 of 5: the engine app"
 sh android/build_apk.sh
-step "3 of 6: the tester app"
-sh tester/build_apk.sh
-step "4 of 6: the engine's Android code in a desktop Java"
+step "3 of 5: the engine's Android code in a desktop Java"
 sh android/test/run_desktop.sh
-step "5 of 6: what is in the two APK files"
+step "4 of 5: what is in the APK file"
 sh test/apk_check.sh
 if [ "$1" = quick ]; then
-    step "6 of 6: the ARM test is left out (quick)"
+    step "5 of 5: the ARM test is left out (quick)"
 else
-    step "6 of 6: the APK's code on emulated ARM v8 and ARM v7 processors"
+    step "5 of 5: the APK's code on emulated ARM v8 and ARM v7 processors"
     sh test/arm_check.sh
 fi
 echo
 echo "build_all: everything passed"
 . android/app.conf
 echo "  build/android/$APK_NAME-$VERSION.apk"
-. tester/app.conf
-echo "  build/tester/$APK_NAME-$VERSION.apk"

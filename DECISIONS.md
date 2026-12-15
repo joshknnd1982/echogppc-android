@@ -122,6 +122,9 @@ internet, which answers Android's warning about engines that collect text.
 
 ## The tester
 
+TTS Tester moved to its own repository on 2026-12-15 (D42). D29 to D32 are kept here
+as the record; its `DECISIONS.md` carries them on as D1 to D4.
+
 **D29. Standard Android controls only**: a labelled edit box, drop-down lists,
 buttons. Nobody here can try the app with TalkBack, and standard controls are read
 correctly by every TalkBack version. Lists instead of sliders: a list says its value
@@ -193,3 +196,12 @@ name, and never leaves the phone by itself ("Send the debug log" and "Save the d
 log to a file" are the user's choice). It starts with a report of the phone and a
 silent self-test. The same classes (`DebugLog`, `Watchdog`, `PhoneInfo`) are in the
 Infovox, Keynote and SBTalker apps.
+
+**D42. TTS Tester has its own repository** (the owner's request, 2026-12-15: "for the
+tts testing apk file, separate that one, plus its source code, out into its own GitHub
+repo to keep things better organized"). It is https://github.com/joshknnd1982/tts-tester-android. The
+`tester` folder went there with its history (`git subtree split`) and was removed
+here; `build_all.sh` and `test/apk_check.sh` build and check the engine only. The
+package name and signing key stay the same, so phones take the new repository's
+releases as updates. The releases of Echo GPPC up to 1.0.1 keep their tester files;
+later releases hold only the engine.

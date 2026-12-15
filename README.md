@@ -1,13 +1,14 @@
 # Echo GPPC for Android
 
 The Echo speech synthesizer of the Apple II, as a voice for Android phones and
-tablets. With it comes TTS Tester, a small app to try any voice that is installed on
-a phone.
+tablets. To try it, or any other voice on a phone, use
+[TTS Tester](https://github.com/joshknnd1982/tts-tester-android), a small app that now has its own repository.
 
 ## Download
 
 - [Download Echo GPPC, the speech engine](https://github.com/joshknnd1982/echogppc-android/releases/latest/download/echogppc.apk) (APK)
-- [Download TTS Tester](https://github.com/joshknnd1982/echogppc-android/releases/latest/download/tts-tester.apk) (APK)
+- [Download TTS Tester](https://github.com/joshknnd1982/tts-tester-android/releases/latest/download/tts-tester.apk) (APK), from
+  [its own repository](https://github.com/joshknnd1982/tts-tester-android)
 - [Page of the newest release](https://github.com/joshknnd1982/echogppc-android/releases/latest), with the checksums and what is new.
   Every version: [all releases](https://github.com/joshknnd1982/echogppc-android/releases).
 - [What is new, and how to test it](CHANGELOG.md)
@@ -45,13 +46,15 @@ never left silent by Echo: the volume cannot be set too low to hear, a request i
 another language is spoken anyway, every failed request ends with an error the screen
 reader is told about, and a request that gives no sound for 10 seconds is stopped.
 
-**TTS Tester** tests any speech engine on the phone, not only this one. It has an
+**TTS Tester** tests any speech engine on the phone, not only this one. Since
+2026-12-15 it has its own repository, [tts-tester-android](https://github.com/joshknnd1982/tts-tester-android), with its
+source, its releases and its test steps; versions 0.1.0 and 1.0.0 were released here. It has an
 edit box for the text, lists to choose the engine, the voice, the speech rate, the
 pitch and the volume, a Play button and a Stop button. After speaking it says how
 many milliseconds the engine took to start. It is made of Android's standard controls
 only, each with a label, so that TalkBack reads all of it.
 
-Both are separate APK files. Both install on Android 5.0 and later, on phones with
+They are separate APK files. Both install on Android 5.0 and later, on phones with
 ARM v8 (64-bit) and ARM v7 (32-bit) processors.
 
 ## This version of Echo
@@ -81,8 +84,9 @@ What is different on Android:
 
 ## Install
 
-On the phone, download the two APK files with the links under "Download" above, or
-from the [page of the newest release](https://github.com/joshknnd1982/echogppc-android/releases/latest), and open them. Android asks once to allow installs from the browser or file
+On the phone, download the two APK files with the links under "Download" above (Echo
+GPPC from the [page of the newest release](https://github.com/joshknnd1982/echogppc-android/releases/latest), TTS Tester from
+[its own releases](https://github.com/joshknnd1982/tts-tester-android/releases/latest)), and open them. Android asks once to allow installs from the browser or file
 manager. Then open Settings, Accessibility, Text-to-speech output, and choose Echo
 GPPC as the preferred engine. [TESTING.md](TESTING.md) has every step.
 
@@ -103,7 +107,8 @@ From PowerShell on Windows, in this folder:
 & "C:\Program Files\Git\bin\sh.exe" build_all.sh
 ```
 
-Either builds both APK files into `build/` and runs every test. That takes about 25
+Either builds the Echo GPPC APK file into `build/` and runs every test (TTS Tester is
+built in its own repository). That takes about 25
 minutes; add the word `quick` to leave out the long ARM test. It was made and run in
 Git Bash on Windows. The scripts are written for Linux and macOS too, but were not tried
 there.

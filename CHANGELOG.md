@@ -5,10 +5,27 @@ This file lists everything new in each build of Echo GPPC for Android and of TTS
 ## Before you start
 
 - **You need** an Android phone or tablet with Android 5.0 or later. [TESTING.md](TESTING.md) says how to install the two APK files and how to make Echo the phone's voice.
-- **Try it in TTS Tester first**, before you make Echo the voice of the whole phone. In TTS Tester your screen reader keeps the voice it has, so you cannot lose speech.
+- **Try it in [TTS Tester](https://github.com/joshknnd1982/tts-tester-android) first**, before you make Echo the voice of the whole phone. In TTS Tester your screen reader keeps the voice it has, so you cannot lose speech.
 - **Report a problem** as an [issue on GitHub](https://github.com/joshknnd1982/echogppc-android/issues). Say: the phone's make and model, its Android version, the screen reader and its version, what you did, what you heard, and what you expected. For speed, add the sentence TTS Tester says after speaking ("Finished. The engine made its first sound ...").
 - **Your settings** are kept inside each app on the phone. Installing a newer build over an old one keeps them. Uninstalling an app removes them with the app.
 - Where a test says "Tell us", that is a question the maker wants answered. He has no Android phone, so every answer helps.
+
+## Unreleased
+
+### TTS Tester has its own repository
+TTS Tester moved from this repository to [tts-tester-android](https://github.com/joshknnd1982/tts-tester-android), with its
+source, the history of its files, its releases and its test steps. The app did not
+change: the release there holds the same `tts-tester-1.0.0.apk`, byte for byte. Its
+link is now <https://github.com/joshknnd1982/tts-tester-android/releases/latest/download/tts-tester.apk>. The
+releases of Echo GPPC up to 1.0.1 still hold the tester too; later ones will not. The
+README, TESTING.md and `build_all.sh` changed with it: `build_all.sh` now builds and
+checks the Echo GPPC APK only.
+
+**How to test:** on the phone, open the README on GitHub and choose "Download TTS
+Tester". The browser downloads `tts-tester.apk` from tts-tester-android. Open it:
+with TTS Tester 1.0.0 already installed, Android says it is installed already, with
+no message about a different signature. On a PC, `sh build_all.sh quick` ends with
+"build_all: everything passed" and names one APK file.
 
 ## 1.0.1 (2026-12-14, release)
 

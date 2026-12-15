@@ -1,7 +1,8 @@
 # Notices
 
 The code written for this project is under the MIT License (see [LICENSE](LICENSE)),
-Copyright (c) 2026 Josh Kennedy. That is the Android apps (`android/`, `tester/`),
+Copyright (c) 2026 Josh Kennedy. That is the Android apps (`android/`; TTS Tester, which was in `tester/` until 2026-12-15, is now in its own
+repository, tts-tester-android),
 the build and test scripts (`tools/`, `test/`), and the documents.
 
 The material below is not covered by that license. It stays under its own terms. Read
