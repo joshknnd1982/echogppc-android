@@ -1,135 +1,149 @@
-# Where we are, and the next prompt
+# NEXT_PROMPT: Echo GPPC for Android for Android
 
-Updated 2026-12-14, 17:21. Project: Echo GPPC for Android (the engine app and TTS
-Tester). Last prompt: the owner asked that every release be a full release and easy
-to find and download ("I want everything to be a full release. ... I'll fix bugs
-later."). That prompt is finished.
+Written: 2026-12-14 21:58 EST. The prompt "a friend lost speech with his screen reader on Android
+13: audit the four Android engines, keep the volume high, add a debug log, fix the
+bugs, rebuild every APK, commit, push and release" is finished for all four:
+Echo GPPC for Android 1.0.1 here, and Infovox 230 Reborn 1.0.1, Keynote Gold 1.1.1, SBTalker 1.1.1 in their own repositories.
 
 ## Where we are
 
-Version 1.0.0 is the first full release, the one GitHub marks "Latest":
+Echo GPPC for Android 1.0.1 is a full release and the repository's Latest release:
+https://github.com/joshknnd1982/echogppc-android/releases/tag/v1.0.1
 
-- Repository: <https://github.com/joshknnd1982/echogppc-android>
-- Release: <https://github.com/joshknnd1982/echogppc-android/releases/tag/v1.0.0>
-  with `echogppc-1.0.0.apk` (the speech engine), `tts-tester-1.0.0.apk` (the tester),
-  the same two files as `echogppc.apk` and `tts-tester.apk`, `checksums_1.0.0.txt`
-  and `CHANGELOG-1.0.0.md`.
-- Links that always give the newest files (the README and TESTING.md use them):
-  <https://github.com/joshknnd1982/echogppc-android/releases/latest/download/echogppc.apk>
-  and <https://github.com/joshknnd1982/echogppc-android/releases/latest/download/tts-tester.apk>.
-- The 0.1.0 test build is still there, now also marked as a full release, with a
-  first line that 1.0.0 replaces it.
+The new APK: `echogppc-1.0.1.apk`, also as `echogppc.apk`. Direct link that always gives the newest:
+https://github.com/joshknnd1982/echogppc-android/releases/latest/download/echogppc.apk
 
-1.0.0 is the code of 0.1.0 with the version raised (`android/app.conf` and
-`tester/app.conf`: VERSION 1.0.0, VERSION_CODE 2). Nobody has run either app on a
-real phone. The owner has no Android device.
+Working copy on this PC: `C:\Users\joshk\OneDrive\dev\sapivoice\echogppc-android`.
+
+Echo's own notes: TTS Tester did not change and stays 1.0.0; the release re-uploads
+the 1.0.0 tester files (`tts-tester-1.0.0.apk`, `tts-tester.apk`) unchanged, so the
+README's links keep working. `sh build_all.sh` runs everything (Git Bash; `ZIG`,
+`JAVA_HOME`, `ANDROID_HOME`, `KEYSTORE` as in the commands below).
 
 ## What this prompt did
 
-1. Raised both apps to 1.0.0, built them with `sh build_all.sh` and ran every test.
-2. `CHANGELOG.md`: the section 1.0.0 (release), with "How to test" for each item.
-   The commit 10eeab5 holds the version and the documents; the tag `v1.0.0` is on it.
-3. `README.md`: a Download section at the top with direct links, the newest release,
-   all releases, the changelog, the test steps, Echo GPPC for Windows and the owner's
-   other speech engines. `TESTING.md`: the direct links in step 1.
-4. `DECISIONS.md`: D37 (1.0.0 is a full release, and later builds are full releases
-   too) and D38 (every release holds the APK files with and without the version).
-5. Published 1.0.0 as a full release, marked 0.1.0 as a full release with a line that
-   points to 1.0.0, set the repository's website field to the newest release and gave
-   it topics.
+The friend's phone could not be examined, and the last version kept no log, so the
+exact cause of the silence is not known. At the default settings every engine is
+loud. The audit (`AUDIT.md`) found faults that can leave a screen reader silent, and
+fixed them in all four engines:
 
-The same prompt made the Keynote Gold and Infovox 230 Reborn test releases full
-releases and gave Echo GPPC for Windows a Download section; their own `NEXT_PROMPT.md`
-files say more.
+1. The volume can no longer be set to silence: at least 50 (Echo: Textalker volume
+   at least 10, Loudness at least 50; SBTalker also engine volume steps 3 to 9). A
+   lower stored value is held at the lowest. The volume is set when the engine loads.
+2. A request in a language the engine lacks is spoken, not refused (it was refused
+   with no answer to Android in Infovox, Keynote and SBTalker).
+3. Every request ends with sound or with an error the asking app is told about; a
+   fault in the Java code no longer ends the app.
+4. A watchdog stops a request that gives no sound for 10 seconds.
+5. Infovox, Keynote and SBTalker can now start on the lock screen after a restart
+   (direct-boot aware, settings in device-protected storage), as Echo already could.
+6. If the engine cannot load, the screen says so instead of crashing; Android's
+   voice check reports the voice as unusable.
+7. Android 15: the settings screen no longer goes under the status bar.
+8. A debug log (rule 0.15): on by default, two files of at most 256 KB, never the
+   spoken words, never sent by itself; "Send the debug log", "Save the debug log to
+   a file", "Clear the debug log" in the app. It starts with a report of the phone
+   (Android version, model, processor, every volume including accessibility, default
+   engine, screen reader, settings, the last reasons the app ended) and a silent
+   self-test of the engine; then one line per request. Mirrored to logcat, tag
+   SpeechEngine.
 
-## What was run, and what was not
+Versions: Echo 1.0.1 (code 3), Infovox 1.0.1 (code 2), Keynote 1.1.1 (code 3),
+SBTalker 1.1.1 (code 2). All signed with `C:\Users\joshk\tools\keys\android-test.keystore`
+(certificate SHA-256 6d85d2cd...a36b07c, the same as every earlier release), so they
+install over the old versions as updates.
 
-Run on the PC (`sh build_all.sh`, the whole of it, with the ARM test):
+## What was run, and what it showed
 
-- `test/pc_compare.sh`: the changed emulator and the untouched one give the same
-  samples in 606 cases; queue and stream give the same in 606 cases, equal to the kept
-  answers in `test/known_answers.txt`; 42 stopped requests left no trace.
-- `android/test/run_desktop.sh`: 126 checks of the service's real code in a desktop
-  Java, 0 failed.
-- `test/apk_check.sh`: passed (signature, alignment, manifest, version 1.0.0 and
-  version code 2, 16 KB pages, no permissions, the Textalker files).
-- `test/arm_check.sh`: the emulator built for ARM v8 and ARM v7, and the object files
-  of the APK, on emulated ARM processors: 184 lines each, all the same as on the PC.
-- The two APK files with the SDK's tools: version 1.0.0, Android 5.0 and later, the
-  engine with libraries for arm64-v8a and armeabi-v7a, both signed with the owner's
-  key (certificate SHA-256 6d85d2cd...a36b07c, the same as 0.1.0).
-- SHA-256: `echogppc-1.0.0.apk`
-  7324C8B2F2C98ADE10844584B07C08B9DC405B13CEA0302D1937B438EF2B0612,
-  `tts-tester-1.0.0.apk`
-  5EBE2DEA21D2824DF57A3F1BF4C909BB7A315EB81F3871CE451D44457EF83547.
+All on this PC (Windows, Git Bash, JDK 17, Zig as the C compiler):
 
-Then: `release_notes.py --check 1.0.0` and `--verify-release` pass; the four APK files
-downloaded from GitHub have the SHA-256 of the files built here; every link of the
-README's Download section and of TESTING.md answers with the file or the page.
+- Desktop tests of each app's real Java code with its engine, compiled also against
+  Android 15's own classes: Infovox 367 checks, Keynote 219, SBTalker 195, Echo 141;
+  0 failed. New tests: loudness at the defaults (peak at least half of full scale),
+  the volume floors, a stored volume of 0 still heard, the self-test, the watchdog
+  (fires once on a stuck request, never on one that gives sound or waits for
+  Android), the debug log (start and end lines, one line per request, no spoken
+  words, rotation at 256 KB, read, clear), an unknown language spoken.
+- Echo `sh build_all.sh`: everything passed (pc_compare 606 cases, desktop test,
+  apk_check, ARM check 184 lines in all four programs).
+- ARM check of Infovox: 120 test sentences the same as on the PC, to the sample, in
+  all four programs. Keynote: 66 sentences the same on 64-bit ARM from the sources;
+  its other three runs were still going when this was written (each takes about 20
+  minutes). SBTalker's run had not started yet. For all four engines the native
+  libraries and data files in the new APK are byte for byte those of the last
+  release, which passed the full ARM check then: only Java code changed.
+- Android API check: every call of an Android class, method or field newer than
+  Android 5.0 (API 21) in the compiled code of each app was listed against the SDK's
+  api-versions.xml; each one is behind a check of the Android version (API 23, 24,
+  26, 30). So nothing calls what an older Android lacks.
+- Each APK with the SDK's tools: signature schemes 1, 2 and 3 with the owner's key
+  (the same certificate as every earlier release), Android 5.0 to 15, libraries for
+  arm64-v8a and armeabi-v7a, zip and 16 KB alignment, the service marked
+  direct-boot aware, no permissions.
+- After publishing: every file of the four releases downloaded through its versioned
+  link and its `latest/download` link and compared with the checksums: all match.
+  `release_notes.py --verify-release` passes for Echo and SBTalker.
 
-Not run:
+SHA-256 of the new APKs:
 
-- Nothing on a real phone or tablet, and nothing in an Android emulator (the Windows
-  Hypervisor Platform is off on this PC; turning it on needs administrator rights and
-  a restart).
-- The build scripts were only run in Git Bash on Windows.
+- `echogppc-1.0.1.apk` 8d091996bea8e25405126ffacd8550f1166529da3d005f8c1d785ad2dcde3040
+- `infovox-230-reborn-1.0.1.apk` b62b3f64ea78ae32a1b2025fb8a8ac6dd064371de8396cb0a2604314fdfbbf4f
+- `keynote-gold-1.1.1.apk` 18ece21f19ece5959cf37d91948b458269b3d466ea23c69ebce4bfb292fdcdf8
+- `sbtalker-1.1.1.apk` df26e67374df2b2ddcee09c6d7cc650b02580d5809ca534c40ddc05f33eb914d
 
-## Decisions made automatically
+## What was not run
 
-- The full release is version 1.0.0, not 0.1.0 made full: the owner's rules keep
-  1.0.0 for the first full release (D6, D37).
-- Every later build is published as a full release (D37) with the APK files under
-  both names (D38).
+- Nothing ran on a phone or in an Android emulator (no phone; the emulator needs the
+  Windows Hypervisor Platform, which needs administrator rights and a restart).
+- The Windows installers and NVDA add-ons were not rebuilt or run; they did not
+  change.
 
-## Owner-needed items
+## Decisions made
 
-1. **Find a tester.** Recommended: send a friend with an Android phone the link
-   <https://github.com/joshknnd1982/echogppc-android/releases/latest> and
-   `TESTING.md`. Nothing more can be learned on this PC.
-2. **The build tools, about 3.5 GB in the `tools` folder of your home folder.**
-   Recommended: keep them while testers report. Never delete the `keys` folder.
+- The volume floor is 50 percent (Echo: its own steps), not higher, so that a user
+  can still make the engine quieter than the other sounds; the phone's volume keys do
+  the rest.
+- The debug log is on by default (rule 0.15) and holds no spoken words, so that it
+  can be sent without showing what the user read.
+- The shared code was fixed once in the master copy (Infovox) and copied, so the
+  three engines stay the same; Echo got the same fixes in its own files.
 
-## What comes next
+## Needs the owner
 
-When a tester reports: read the report (the issues of the repository), find the
-cause, fix it, add tests, and publish 1.0.1 as a full release.
+1. Ask the friend to install the new APK over the old one, make the engine the voice
+   again, and, if speech stops, open the engine's app, choose "Send the debug log" and
+   send it to you. Paste it into the next prompt.
+2. If his phone is silent and he cannot reach the settings: a sighted helper can set
+   Settings, Accessibility, Text-to-speech output, Preferred engine back to Google's
+   engine, or uninstall the engine's app.
 
-- Model: the strongest one on offer (Claude Fable 5.2 or Opus 5.5). Reason: a report
-  from a phone nobody here can touch needs careful reasoning about Android's speech
-  service and audio.
-- Effort: high. Reason: every fix must be proved on the PC, because it cannot be
-  tried on a phone here.
+## Next step
 
-For small changes of wording or documents: an everyday model at medium effort.
+Read the friend's debug log, find the cause, fix it, release the next version.
+Model: the strongest available. Effort: high (a report from a phone nobody here can
+touch).
 
-## The next prompt
+## Prompt for the next session
 
 ```text
-Work in the folder %USERPROFILE%\OneDrive\dev\sapivoice\echogppc-android (its own
-Git repository, pushed to https://github.com/joshknnd1982/echogppc-android). Read
-NEXT_PROMPT.md, CHANGELOG.md, DECISIONS.md and TESTING.md first, and the rules in
-%USERPROFILE%\OneDrive\dev\AGENTS.md and its parts.
+Work on the Android speech engines in C:\Users\joshk\OneDrive\dev\sapivoice:
+echogppc-android, infovox-230-reborn, keynote-gold-c89 and sbtalker-c89 (GitHub
+joshknnd1982/<name>). Read each one's NEXT_PROMPT.md, CHANGELOG.md and Android README
+first, and the rules in C:\Users\joshk\OneDrive\dev\AGENTS.md and its parts.
+Here is the debug log a tester sent from his phone (Settings of the engine's app,
+"Send the debug log"):
 
-This is Echo GPPC for Android: the Echo speech synthesizer as an Android system
-voice (android/), and TTS Tester, an accessible app that tests any Android voice
-(tester/). Version 1.0.0 is published as a full release. Nobody has run it on a
-real phone; I have no Android device.
+(paste the log here, and say which engine and which phone)
 
-Do this:
-1. Read the open issues and their comments: gh issue list -R
-   joshknnd1982/echogppc-android, then gh issue view <n> --comments.
-2. For every report from a tester: find the cause in the code, fix it, and add a
-   test that would have caught it (android/test/DesktopTest.java or
-   test/engine_check.c).
-3. Run sh build_all.sh (Git Bash; the tools are in ~/tools, the signing key is
-   ~/tools/keys/android-test.keystore, never delete or commit it). Everything
-   must pass.
-4. Add the changes to CHANGELOG.md with "How to test", raise the version in
-   android/app.conf and tester/app.conf (VERSION and VERSION_CODE), commit, push,
-   and publish the new APK files as a full release (not a pre-release), each
-   file twice: with the version in its name and as echogppc.apk and
-   tts-tester.apk (DECISIONS.md D37, D38). Check the direct links afterwards.
-5. Rewrite NEXT_PROMPT.md whole.
-
-If there are no reports yet, say so and do nothing else.
+Find the cause of the fault and fix it in every engine it touches. The shared Java
+code of Infovox, Keynote and SBTalker is edited in infovox-230-reborn/android and
+copied to the other two; Echo has its own copy in package
+io.github.joshknnd1982.echogppc. Run each desktop test (android/test/run_desktop.sh,
+with Zig as the C compiler), the ARM checks, and Echo's sh build_all.sh. Sign every
+APK with C:\Users\joshk\tools\keys\android-test.keystore; never delete or commit
+it. Raise VERSION and VERSION_CODE in android/app.conf, add the change to
+CHANGELOG.md with "How to test", commit and push, and publish a full release (not a
+pre-release) with SHA256SUMS.txt and every file twice: with the version in its name
+and without it, re-uploading the unchanged files of the last release. Check the
+direct links afterwards. I have no Android phone: do not ask me to try an APK.
 ```
