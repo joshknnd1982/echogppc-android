@@ -1,13 +1,13 @@
 # NEXT_PROMPT: Echo GPPC for Android
 
-Written 2026-12-15. The prompt "Are the bugs fixed in all four engines for Android? If
-not, fix them across all Android versions of the engines; audit, implement all fixes,
-commit, push and release new APK files; give them a higher build number; give direct
-download links" is finished.
+Written 2026-12-15, afternoon. The prompt about Infovox 230 Reborn ("infovox230 is not
+speaking on a friend's Samsung Galaxy A15 with Android 16; fix it, make it speak on
+many Android versions and on the lock screen, release a new APK") is finished. It
+touched this repository only through the files the engines share.
 
 ## Where we are
 
-Echo GPPC 1.0.2 (version code 4) is the latest full release:
+Echo GPPC for Android 1.0.2 (version code 4) is still the latest full release:
 https://github.com/joshknnd1982/echogppc-android/releases/tag/v1.0.2
 Direct link to this version's APK:
 https://github.com/joshknnd1982/echogppc-android/releases/download/v1.0.2/echogppc-1.0.2.apk
@@ -16,63 +16,33 @@ https://github.com/joshknnd1982/echogppc-android/releases/latest/download/echogp
 
 Working copy on this PC: `C:\Users\joshk\OneDrive\dev\sapivoice\echogppc-android`. The four
 engine repositories and tts-tester-android are all cloned in
-`C:\Users\joshk\OneDrive\dev\sapivoice`. The same day Echo GPPC 1.0.2, Infovox 230
-Reborn 1.0.2, Keynote Gold 1.1.2 and SBTalker 1.1.2 were released together.
+`C:\Users\joshk\OneDrive\dev\sapivoice`. Infovox 230 Reborn 1.0.3 was released on
+2026-12-15: https://github.com/joshknnd1982/infovox-230-reborn/releases/tag/v1.0.3
 
 ## What this prompt did
 
-- A second audit: every fix in `ANDROID_FIXED_BUGS.md` was checked in all four
-  engines. Measured on the PC: Echo, Infovox and Keynote already say a lone "a" as
-  the letter (like "day"); SBTalker cuts long text only at blanks; word marks have no
-  fixed limit outside Echo. Two gaps were found and fixed.
-- All four: a second stage of the watchdog (`ANDROID_FIXED_BUGS.md`, C10). If the
-  engine still has a request 5 seconds after the watchdog's stop, the watchdog thread
-  answers the request with an error and done, writes a WATCHDOG line, and ends the
-  app's process, so Android starts it again. The stop itself now runs on a thread of
-  its own. Desktop tests for it: with the second stage switched off, 9 checks fail.
-- Echo only: if `libechogppc.so` cannot be loaded, `NativeEcho` now keeps the error
-  (`NativeEcho.loadError()`), and the service offers no language or voice, ends every
-  request with start and error, `CheckVoiceData` answers FAIL, the settings screen
-  says "The engine did not load on this phone" (with the debug log), and the phone
-  report says why. Up to 1.0.1 Echo told Android its voices were usable then.
-- DECISIONS.md has D43. The release holds only the engine (TTS Tester is in
-  tts-tester-android).
-- Infovox, Keynote and SBTalker: `android/jni/tts_jni.c` and `android/test/arm_check.c`
-  are the same again in all three (SBTalker's copy, with ENGINE_SBT, is now the
-  master in infovox-230-reborn); only comments changed for Infovox and Keynote.
-- Version and build number raised in `android/app.conf`: Echo 1.0.2 (4), Infovox
-  1.0.2 (3), Keynote 1.1.2 (4), SBTalker 1.1.2 (3).
-- `ANDROID_FIXED_BUGS.md` (the same in all four): the audit note, C10, the Echo part of
-  D2, E6 (raise the version code with every release), E7 (the shared native files).
-- CHANGELOG.md has the new version with "How to test" for each item.
+- Infovox was silent on every phone: aapt2 on Windows stored its language files in the
+  APK as `assets/ivx22\amrules.ivx`, with a backslash, and Android could not find them
+  (`ANDROID_FIXED_BUGS.md`, A6). Fixed in Infovox 1.0.3. This engine packs no such
+  files, so its released APK was not hit and was not released again.
+- Only `ANDROID_FIXED_BUGS.md` changed: the new entry A6 and the notes in D1, E2, E4, E6 and G. Echo's own code and build are unchanged; its APK holds no files in subfolders that the app opens (13 names, none with a backslash, checked in the built 1.0.2 APK).
+- Echo has its own build (`build_all.sh`) and its own Java copy, so the shared build
+  and test changes of Infovox, Keynote and SBTalker do not apply here. If Echo ever
+  packs files in subfolders of its APK, check their names as A6 says.
 
 ## What was run, and what was not
 
-- Run: the desktop test of the real Java with the engine (155 checks, 0 failed;
-  Infovox 376, Keynote 228, SBTalker 204, Echo 155 in all), the APK checks (same
-  signing key 6d85d2cd..., schemes 1 to 3, aligned, Android 5.0 and later, target 35,
-  ARM v8 and v7, no permissions, the version and version code above), and a list of
-  every Android call newer than Android 5.0 (javap against api-versions.xml: the same
-  calls as before, all behind version checks; Process.killProcess and myPid are API 1).
-- The APK's native libraries are byte for byte those of the last release in all four
-  apps: only Java code changed. `test/arm_check.sh` ran again and passed (all 184
-  lines the same as on the PC to the sample, in all four test programs).
+- Nothing of Echo's code changed, so no Echo test ran. The names in the built 1.0.2 APK were read with a script: 13 entries, none with a backslash.
 - Not run: nothing ran on a phone or in an Android emulator.
 
-## Still open (from 2026-12-14)
+## Owner-needed items
 
-1. A friend lost all speech with his screen reader on Android 13. The cause is not
-   known. Ask him to install the newest APK, make the engine the voice again, and if
-   speech stops, open the engine's app, choose "Send the debug log" and send it.
-2. If his phone is silent and he cannot reach the settings: a sighted helper sets
-   Settings, Accessibility, Text-to-speech output, Preferred engine back to Google's
-   engine, or uninstalls the engine's app.
+None.
 
 ## Next step
 
-Read the friend's debug log, find the cause, fix it, release the next version, and
-add the bug to `ANDROID_FIXED_BUGS.md` in all four engine repositories. Model: the
-strongest available. Effort: high (a report from a phone nobody here can touch).
+Nothing is waiting in this repository. If a tester reports a fault, follow the prompt
+below. Model: the strongest available for a phone report; effort high.
 
 ## Prompt for the next session
 
@@ -81,23 +51,16 @@ Work on the Android speech engines in C:\Users\joshk\OneDrive\dev\sapivoice:
 echogppc-android, infovox-230-reborn, keynote-gold-c89 and sbtalker-c89 (GitHub
 joshknnd1982/<name>). Read each one's AGENTS.md, ANDROID_FIXED_BUGS.md,
 NEXT_PROMPT.md, CHANGELOG.md and Android README first, and the rules in
-C:\Users\joshk\OneDrive\dev\AGENTS.md and its parts. TTS Tester is in its own
-repository, tts-tester-android.
-Here is the debug log a tester sent from his phone (Settings of the engine's app,
-"Send the debug log"):
+C:\Users\joshk\OneDrive\dev\AGENTS.md and its parts.
+A tester reported this about Echo GPPC for Android (paste the report and the debug log from the
+engine's app, "Send the debug log", and say which phone and Android version):
 
-(paste the log here, and say which engine and which phone)
-
-Find the cause of the fault and fix it in every engine it touches, without bringing
-back any bug in ANDROID_FIXED_BUGS.md. The shared Java code of Infovox, Keynote and
-SBTalker is edited in infovox-230-reborn/android and copied to the other two; Echo
-has its own copy in package io.github.joshknnd1982.echogppc. Run each desktop test
-(android/test/run_desktop.sh, with Zig as the C compiler), the ARM checks, and Echo's
-sh build_all.sh. Sign every APK with C:\Users\joshk\tools\keys\android-test.keystore;
-never delete or commit it. Raise VERSION and VERSION_CODE in android/app.conf, add the
-change to CHANGELOG.md with "How to test" and the bug to ANDROID_FIXED_BUGS.md (master
-in infovox-230-reborn, copied to the other three), commit and push, and publish a full
-release (not a pre-release) with SHA256SUMS.txt and every file twice: with the version
-in its name and without it. Check the direct links afterwards. I have no Android
-phone: do not ask me to try an APK.
+Find the cause and fix it in every engine it touches, without bringing back any bug
+in ANDROID_FIXED_BUGS.md. Run the desktop test (also with APK= the built APK), the ARM
+check and the APK checks as ANDROID_FIXED_BUGS.md E4 says. Sign every APK with
+C:\Users\joshk\tools\keys\android-test.keystore; never delete or commit it. Raise
+VERSION and VERSION_CODE in android/app.conf, add the change to CHANGELOG.md with "How
+to test", commit and push, and publish a full release (not a pre-release) with
+SHA256SUMS.txt and every file twice: with the version in its name and without it.
+Check the direct links afterwards. I have no Android phone: do not ask me to try an APK.
 ```
