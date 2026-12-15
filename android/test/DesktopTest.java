@@ -20,6 +20,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Tests of the Android code without a phone: the app's real Java classes, the real
@@ -37,6 +40,8 @@ public class DesktopTest {
 	static final Map<String, Object> stored = PreferenceManager.stored;
 	static final Map<String, String> known = new HashMap<String, String>();
 	static Service app;
+	/** Where the debug log of the test is written. */
+	static File logDir;
 	static final String PHRASE = "Settings, button. Double tap to activate.";
 	static final String LONG = "The Echo II was a speech synthesizer card for the Apple II computer. It was made by Street "
 		+ "Electronics in the early nineteen eighties, and for many blind people it was the first "
@@ -657,28 +662,189 @@ public class DesktopTest {
 		check(report.contains("result 0") && !report.contains("SILENT"), "the self-test speaks and measures: " + report);
 		System.out.println("  " + report);
 
-		final int[] fired = {0};
+		final AtomicInteger fired = new AtomicInteger();
 		Watchdog w = new Watchdog(100, new Runnable() {
 			@Override
 			public void run() {
-				fired[0]++;
+				fired.incrementAndGet();
 			}
 		});
 		w.begin();
 		Thread.sleep(400);
-		check(w.end() && fired[0] == 1, "an emulator stuck without sound is stopped once: " + fired[0]);
+		check(w.end() && fired.get() == 1, "an emulator stuck without sound is stopped once: " + fired.get());
 		w.begin();
 		for (int i = 0; i < 8; i++) {
 			Thread.sleep(40);
 			w.out();
 			w.in();
 		}
-		check(!w.end() && fired[0] == 1, "an emulator that keeps giving sound is left alone");
+		check(!w.end() && fired.get() == 1, "an emulator that keeps giving sound is left alone");
 		w.begin();
 		w.out();
 		Thread.sleep(400);
-		check(!w.end() && fired[0] == 1, "time while Android holds the sound does not count");
+		check(!w.end() && fired.get() == 1, "time while Android holds the sound does not count");
 		w.close();
+
+		// the second stage: an emulator that does not obey the stop
+		final AtomicInteger stuck = new AtomicInteger(), gone = new AtomicInteger();
+		Watchdog w2 = new Watchdog(100, new Runnable() {
+			@Override
+			public void run() {
+				stuck.incrementAndGet();
+			}
+		}, 150, new Runnable() {
+			@Override
+			public void run() {
+				gone.incrementAndGet();
+			}
+		});
+		long t0 = System.nanoTime();
+		w2.begin();
+		waitFor(gone, 1, 3000);
+		long ms = (System.nanoTime() - t0) / 1000000;
+		Thread.sleep(300);
+		check(stuck.get() == 1 && gone.get() == 1 && ms >= 250, "an emulator that does not obey the stop is ended once, after the stop and the grace time: "
+			+ stuck.get() + " stops, " + gone.get() + " ends, after " + ms + " ms");
+		w2.end();
+		w2.begin();
+		waitFor(stuck, 2, 3000);
+		boolean obeyed = w2.end(); // the emulator gave the request back soon after the stop
+		Thread.sleep(400);
+		check(obeyed && stuck.get() == 2 && gone.get() == 1, "an emulator that obeys the stop is not ended");
+		w2.begin();
+		waitFor(stuck, 3, 3000);
+		w2.out(); // after the stop the sound is with Android, which holds it
+		Thread.sleep(400);
+		check(w2.end() && stuck.get() == 3 && gone.get() == 1, "time while Android holds the sound after the stop does not count");
+		w2.close();
+
+		// a stop that waits for ever (for a lock the hung emulator holds) does not keep the second stage from coming
+		final CountDownLatch never = new CountDownLatch(1);
+		final AtomicInteger ended = new AtomicInteger();
+		Watchdog w3 = new Watchdog(100, new Runnable() {
+			@Override
+			public void run() {
+				try {
+					never.await(10, TimeUnit.SECONDS);
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+				}
+			}
+		}, 150, new Runnable() {
+			@Override
+			public void run() {
+				ended.incrementAndGet();
+			}
+		});
+		w3.begin();
+		waitFor(ended, 1, 3000);
+		check(ended.get() == 1, "a stop that blocks does not keep the watchdog from ending a hung emulator");
+		never.countDown();
+		w3.end();
+		w3.close();
+
+		hung();
+		noNativeCode();
+	}
+
+	/** Wait until counter reaches value, at most ms milliseconds. */
+	static void waitFor(AtomicInteger counter, int value, long ms) throws InterruptedException {
+		long end = System.currentTimeMillis() + ms;
+		while (counter.get() < value && System.currentTimeMillis() < end)
+			Thread.sleep(10);
+	}
+
+	/** A service whose watchdog is quick, and which only counts the ends of its process. */
+	static class QuickService extends Service {
+		final CountDownLatch ended = new CountDownLatch(1);
+		volatile int ends;
+
+		@Override
+		protected long stuckMs() {
+			return 300;
+		}
+
+		@Override
+		protected long hungMs() {
+			return 300;
+		}
+
+		@Override
+		protected void endProcess() {
+			ends++;
+			ended.countDown();
+		}
+	}
+
+	/** An emulator that does not obey the watchdog's stop: the request is answered and the app ends. */
+	static void hung() throws Exception {
+		int sdk = Build.VERSION.SDK_INT;
+		Build.VERSION.SDK_INT = 35; // word places are reported, so the request can be held inside the emulator
+		final QuickService service = new QuickService();
+		service.onCreate();
+		// The request is held inside the report of a word: time inside the emulator, as in
+		// native code caught in a loop that never looks at its stop flag.
+		final CountDownLatch release = service.ended;
+		Callback held = new Callback() {
+			boolean once;
+
+			@Override
+			public void rangeStart(int markerInFrames, int start, int end) {
+				if (once)
+					return;
+				once = true;
+				try {
+					release.await(5, TimeUnit.SECONDS);
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+				}
+			}
+		};
+		long t0 = System.nanoTime();
+		service.synthesize(request(PHRASE + " " + PHRASE, null, 100, 100), held);
+		long ms = (System.nanoTime() - t0) / 1000000;
+		check(service.ends == 1, "an emulator that does not obey the watchdog's stop ends the app once: " + service.ends);
+		check(held.starts == 1 && held.errors == 1 && held.dones == 1 && held.errorCode == TextToSpeech.ERROR_SYNTHESIS && !held.rulesBroken,
+			"the hung request is answered with an error, then done");
+		check(ms >= 600 && ms < 5000, "the hung request is answered after the stop and the grace time: " + ms + " ms");
+		Callback next = new Callback();
+		service.synthesize(request(PHRASE, null, 100, 100), next);
+		check(clean(next) && next.frames() > 0 && service.ends == 1, "a request after it is spoken as usual (on a phone, by the new process)");
+		DebugLog.flush(3000);
+		String log = readFile(new File(logDir, DebugLog.FILE));
+		check(log.contains("WATCHDOG: the emulator still has the request") && log.contains("ERROR: hung, answered by the watchdog"),
+			"the log says that the emulator hung and the app ended");
+		service.onDestroy();
+		Build.VERSION.SDK_INT = sdk;
+	}
+
+	/** A service on a phone where the app's native code could not be loaded. */
+	static class NoNativeService extends Service {
+		@Override
+		protected String nativeLoadError() {
+			return "java.lang.UnsatisfiedLinkError: test";
+		}
+	}
+
+	/** Without its native code the engine tells Android it cannot speak, and every request ends with an error. */
+	static void noNativeCode() throws Exception {
+		check(TtsService.loadError().isEmpty(), "on this computer the native code is loaded");
+		NoNativeService service = new NoNativeService();
+		service.onCreate();
+		check(service.available("eng", "USA", "") == TextToSpeech.LANG_NOT_SUPPORTED && service.load("eng", "USA", "") == TextToSpeech.LANG_NOT_SUPPORTED,
+			"without native code no language is available");
+		check(service.onGetVoices().isEmpty() && service.onIsValidVoiceName("en-US-echo") == TextToSpeech.ERROR
+			&& service.onLoadVoice("en-US-echo") == TextToSpeech.ERROR && service.onGetDefaultVoiceNameFor("eng", "USA", "") == null,
+			"without native code no voice is offered");
+		Callback c = new Callback();
+		service.synthesize(request(PHRASE, null, 100, 100), c);
+		check(c.starts == 1 && c.errors == 1 && c.dones == 0 && c.frames() == 0 && c.errorCode == TextToSpeech.ERROR_SYNTHESIS,
+			"without native code a request ends with start and error, so a screen reader can change engines");
+		DebugLog.flush(3000);
+		String log = readFile(new File(logDir, DebugLog.FILE));
+		check(log.contains("native code did not load") && log.contains("ERROR: the engine's native code did not load"),
+			"the log says that the native code did not load");
+		service.onDestroy();
 	}
 
 	static String readFile(File f) throws Exception {
@@ -744,6 +910,7 @@ public class DesktopTest {
 		in.close();
 		File logs = new File(System.getProperty("java.io.tmpdir"), "echo-desktop-test-log-" + System.nanoTime());
 		DebugLog.open(logs);
+		logDir = logs;
 		app = new Service();
 		app.onCreate();
 		// the service boots the emulator and speaks a word into nothing on a thread of its own: wait for it

@@ -205,3 +205,14 @@ here; `build_all.sh` and `test/apk_check.sh` build and check the engine only. Th
 package name and signing key stay the same, so phones take the new repository's
 releases as updates. The releases of Echo GPPC up to 1.0.1 keep their tester files;
 later releases hold only the engine.
+
+**D43. A hung emulator ends the app; without native code Echo offers no voice**
+(1.0.2, from the second audit of the four Android voices on 2026-12-15). If the
+emulator still has a request 5 seconds after the watchdog's stop, the watchdog answers
+the request with an error and ends the app's process, so Android starts it again: one
+request that never comes back would otherwise block every later one, and the phone
+would stay silent. The stop runs on a thread of its own, because `Engine.stop()` waits
+for the lock that the emulator's start holds. If `libechogppc.so` cannot be loaded,
+`NativeEcho` keeps the error instead of failing its class, and the service, the voice
+check and the settings screen tell Android and the user that Echo cannot speak, as the
+other three apps already did. See `ANDROID_FIXED_BUGS.md`, C10 and D2.

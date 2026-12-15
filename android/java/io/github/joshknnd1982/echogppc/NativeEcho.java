@@ -23,8 +23,24 @@ public final class NativeEcho {
 		COMPRESSED = 7, FRAME_RATE = 8, CHUNK = 9, REPEAT_FILTER = 10, PUNCTUATION = 11, LETTER_MODE = 12, GAIN = 13,
 		SETTINGS = 14;
 
+	/** Why the native code could not be loaded; "" when it is loaded. */
+	private static final String LOAD_ERROR;
+
 	static {
-		System.loadLibrary("echogppc");
+		String why = "";
+		try {
+			System.loadLibrary("echogppc");
+		} catch (Throwable t) {
+			// the app still starts and says so: the settings screen, the voice check and
+			// every request then tell Android that this engine cannot speak
+			why = String.valueOf(t);
+		}
+		LOAD_ERROR = why;
+	}
+
+	/** "" when the native code is loaded; else why it could not be. Never throws. */
+	public static String loadError() {
+		return LOAD_ERROR;
 	}
 
 	private NativeEcho() {

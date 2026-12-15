@@ -10,14 +10,33 @@ This file lists everything new in each build of Echo GPPC for Android and of TTS
 - **Your settings** are kept inside each app on the phone. Installing a newer build over an old one keeps them. Uninstalling an app removes them with the app.
 - Where a test says "Tell us", that is a question the maker wants answered. He has no Android phone, so every answer helps.
 
-## Unreleased
+## 1.0.2 (2026-12-15, release)
+
+A second audit checked every Android bug fixed so far (the list is in `ANDROID_FIXED_BUGS.md`) in all four voices of this family: Echo GPPC, Infovox 230 Reborn, Keynote Gold and SBTalker. Two gaps were left in Echo GPPC, and both are fixed here; the first is fixed in the other three voices too. Echo GPPC 1.0.2 also has a higher build number (version code 4), so Android installs it as an update. TTS Tester now has its own repository, and this release holds only Echo GPPC.
+
+What was run on the PC, all of `sh build_all.sh`: the changed emulator against the untouched one, the service's real code with the emulator in a desktop Java (155 checks, 0 failed), the code inside the APK on emulated ARM v8 and ARM v7 processors (all 184 test lines the same as on the PC, to the sample, in all four test programs), and the checks of the finished APK file (the same key as 1.0.1, Android 5.0 and later, both ARM kinds, 16 KB pages, no permissions, version 1.0.2 and version code 4). The emulator's native code is byte for byte that of 1.0.1: only the Java code changed. Every Android call newer than Android 5.0 is still behind a check of the Android version. Nothing ran on a phone or in an Android emulator.
+
+### A hung emulator can no longer keep the phone silent
+Since 1.0.1 a watchdog stops a request that has given no sound for 10 seconds. But it could only ask the emulator to stop. Had the emulator been caught in a loop that never looks at its stop flag (or stuck while it starts), the request would never have ended, and every later request would have waited behind it: the screen reader would have stayed silent until the phone restarted. Now, if the emulator still has the request 5 seconds after the stop, the request ends with an error, so the screen reader knows and can go on; the debug log gets a line that starts with WATCHDOG; and the app ends itself. Android starts it again for the next request, so speech comes back by itself after about 15 seconds. No such hang is known; this is a safety net.
+
+**How to test:** nothing to do on purpose. If speech ever stops and comes back after about 15 seconds, send the debug log and look in it for "WATCHDOG: the emulator still has the request".
+
+### If Echo cannot run on a phone, Android is told so
+Echo's emulator is native code for the phone's processor. If a phone could not load it, Echo 1.0.1 still told Android that its voices were installed and ready, and only each request then failed. Now Echo tells Android that it has no usable voice, so Android and the screen reader can keep or choose another voice; every request ends with an error; Echo GPPC's screen says "The engine did not load on this phone", with the debug log below it; and the log says why. Infovox 230 Reborn, Keynote Gold and SBTalker already did this.
+
+**How to test:** open Echo GPPC: on a phone where it works, the screen shows the settings as before, and "Speak a test sentence" speaks. **Tell us** if the screen ever says "The engine did not load on this phone", and send the debug log.
+
+### A higher build number, so Android installs it as an update
+Echo GPPC 1.0.2 has version code 4 (1.0.1 had 3). Android installs it over 1.0.1 as an update and keeps your settings.
+
+**How to test:** download `echogppc-1.0.2.apk` and open it with 1.0.1 installed. Android offers to update the app, not to install a new one, and says nothing about a different signature. Afterwards your settings are the same, and Settings, Apps, Echo GPPC shows version 1.0.2.
 
 ### TTS Tester has its own repository
 TTS Tester moved from this repository to [tts-tester-android](https://github.com/joshknnd1982/tts-tester-android), with its
 source, the history of its files, its releases and its test steps. The app did not
 change: the release there holds the same `tts-tester-1.0.0.apk`, byte for byte. Its
 link is now <https://github.com/joshknnd1982/tts-tester-android/releases/latest/download/tts-tester.apk>. The
-releases of Echo GPPC up to 1.0.1 still hold the tester too; later ones will not. The
+releases of Echo GPPC up to 1.0.1 still hold the tester too; 1.0.2 and later do not. The
 README, TESTING.md and `build_all.sh` changed with it: `build_all.sh` now builds and
 checks the Echo GPPC APK only.
 

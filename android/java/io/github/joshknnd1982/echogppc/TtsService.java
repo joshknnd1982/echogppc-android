@@ -39,14 +39,19 @@ import java.util.concurrent.Executors;
  * A screen reader must never be left silent by this service: every request ends with
  * sound or with an error the asking app is told about (so that a screen reader can
  * change to another engine), a request in a language the Echo lacks is spoken
- * anyway, an emulator stuck for 10 seconds without sound is stopped, and a fault is
- * written to the debug log instead of ending the app.
+ * anyway, an emulator stuck for 10 seconds without sound is stopped, an emulator
+ * that still does not give the request back 5 seconds later ends the app (so that
+ * Android starts it again), and a fault is written to the debug log instead of
+ * ending the app. If the app's native code cannot be loaded, Android is told that no
+ * language can be spoken and every request ends with an error.
  */
 public class TtsService extends TextToSpeechService {
 	/** The setting that turns the debug log on or off (SettingsActivity). */
 	public static final String DEBUG_LOG_KEY = "debuglog";
 	/** A request that has worked this long without giving any sound is stopped. */
 	static final long STUCK_MS = 10000;
+	/** An emulator that still has the request this long after that stop is hung: the app ends. */
+	static final long HUNG_MS = 5000;
 
 	/**
 	 * The parts that need Android's own classes (PhoneInfo.java). The desktop test has
@@ -74,6 +79,13 @@ public class TtsService extends TextToSpeechService {
 	private Watchdog watchdog;
 	private long raisedThread = -1;
 	private int requests;
+	/** Why the native code did not load ("" when it did): then the engine cannot speak. */
+	private volatile String broken = "";
+	private final Object speakingLock = new Object();
+	/** The callback of the request the emulator has, until it is answered; emulatorHung takes it. */
+	private volatile SynthesisCallback speaking;
+	/** The callback emulatorHung answered: nothing more may be sent to it. */
+	private volatile SynthesisCallback answered;
 
 	/** The Android part (PhoneInfo), or null in the desktop test. */
 	public static synchronized Phone phone() {
@@ -162,6 +174,20 @@ public class TtsService extends TextToSpeechService {
 		};
 	}
 
+	/** "" when the app's native code is loaded; else why it is not (the engine then cannot speak). */
+	public static String loadError() {
+		try {
+			return NativeEcho.loadError();
+		} catch (Throwable t) {
+			return String.valueOf(t);
+		}
+	}
+
+	/** The service's own view of loadError(); the desktop test replaces it. */
+	protected String nativeLoadError() {
+		return loadError();
+	}
+
 	/** The voice that follows the app's own choice of Textalker version. */
 	public static Engine.VoiceInfo defaultVoice(Engine engine) {
 		return engine.voices().get(0);
@@ -173,17 +199,26 @@ public class TtsService extends TextToSpeechService {
 		DebugLog.log("service starts");
 		// before super.onCreate, which already asks for the default language
 		engine = engine(this);
+		broken = nativeLoadError();
+		if (!broken.isEmpty())
+			DebugLog.log("ERROR the engine's native code did not load, so it cannot speak: " + broken);
 		loader = Executors.newSingleThreadExecutor();
 		current = defaultVoice(engine);
-		watchdog = new Watchdog(STUCK_MS, new Runnable() {
+		watchdog = new Watchdog(stuckMs(), new Runnable() {
 			@Override
 			public void run() {
-				DebugLog.log("WATCHDOG: the emulator worked " + STUCK_MS / 1000 + " seconds without giving sound; it is stopped");
+				DebugLog.log("WATCHDOG: the emulator worked " + stuckMs() / 1000 + " seconds without giving sound; it is stopped");
 				engine.stop();
+			}
+		}, hungMs(), new Runnable() {
+			@Override
+			public void run() {
+				emulatorHung();
 			}
 		});
 		super.onCreate();
-		prepare(current, true);
+		if (broken.isEmpty())
+			prepare(current, true);
 		final Context context = this;
 		later(new Runnable() {
 			@Override
@@ -263,6 +298,8 @@ public class TtsService extends TextToSpeechService {
 
 	@Override
 	protected int onIsLanguageAvailable(String lang, String country, String variant) {
+		if (!broken.isEmpty())
+			return TextToSpeech.LANG_NOT_SUPPORTED;
 		// the same numbers as TextToSpeech.LANG_AVAILABLE and its kin
 		return Engine.available(engine.voices(), lang, country, variant);
 	}
@@ -275,7 +312,7 @@ public class TtsService extends TextToSpeechService {
 
 	@Override
 	protected int onLoadLanguage(String lang, String country, String variant) {
-		int result = Engine.available(engine.voices(), lang, country, variant);
+		int result = broken.isEmpty() ? Engine.available(engine.voices(), lang, country, variant) : TextToSpeech.LANG_NOT_SUPPORTED;
 		Engine.VoiceInfo v = null;
 		if (result >= 0) {
 			v = Engine.find(engine.voices(), lang, country, variant);
@@ -291,6 +328,8 @@ public class TtsService extends TextToSpeechService {
 	@Override
 	public List<Voice> onGetVoices() {
 		List<Voice> out = new ArrayList<Voice>();
+		if (!broken.isEmpty())
+			return out;
 		for (Engine.VoiceInfo v : engine.voices())
 			out.add(new Voice(v.name, v.locale, Voice.QUALITY_NORMAL, Voice.LATENCY_VERY_LOW, false, new HashSet<String>()));
 		return out;
@@ -298,12 +337,12 @@ public class TtsService extends TextToSpeechService {
 
 	@Override
 	public int onIsValidVoiceName(String name) {
-		return Engine.byName(engine.voices(), name) != null ? TextToSpeech.SUCCESS : TextToSpeech.ERROR;
+		return broken.isEmpty() && Engine.byName(engine.voices(), name) != null ? TextToSpeech.SUCCESS : TextToSpeech.ERROR;
 	}
 
 	@Override
 	public int onLoadVoice(String name) {
-		Engine.VoiceInfo v = Engine.byName(engine.voices(), name);
+		Engine.VoiceInfo v = broken.isEmpty() ? Engine.byName(engine.voices(), name) : null;
 		DebugLog.log("load voice " + name + ": " + (v == null ? "not found" : "found"));
 		if (v == null)
 			return TextToSpeech.ERROR;
@@ -314,7 +353,7 @@ public class TtsService extends TextToSpeechService {
 
 	@Override
 	public String onGetDefaultVoiceNameFor(String lang, String country, String variant) {
-		Engine.VoiceInfo v = Engine.find(engine.voices(), lang, country, variant);
+		Engine.VoiceInfo v = broken.isEmpty() ? Engine.find(engine.voices(), lang, country, variant) : null;
 		return v == null ? null : v.name;
 	}
 
@@ -360,16 +399,26 @@ public class TtsService extends TextToSpeechService {
 			Engine.Prefs prefs = prefs(this);
 			DebugLog.setEnabled(!"false".equals(prefs.get(DEBUG_LOG_KEY, "true")));
 			rate = Engine.sampleRate(prefs);
-			if (callback.start(rate, AudioFormat.ENCODING_PCM_16BIT, 1) != TextToSpeech.SUCCESS) {
+			if (!broken.isEmpty()) {
+				// tell the asking app, so that a screen reader can change to another engine
+				if (callback.start(rate, AudioFormat.ENCODING_PCM_16BIT, 1) == TextToSpeech.SUCCESS)
+					callback.error(TextToSpeech.ERROR_SYNTHESIS);
+				outcome = "ERROR: the engine's native code did not load";
+			} else if (callback.start(rate, AudioFormat.ENCODING_PCM_16BIT, 1) != TextToSpeech.SUCCESS) {
 				outcome = "stopped before it began";
 			} else {
 				final int most = Math.max(callback.getMaxBufferSize(), 2) & ~1;
 				final boolean ranges = Build.VERSION.SDK_INT >= 26;
+				synchronized (speakingLock) {
+					speaking = callback;
+				}
 				watchdog.begin();
 				try {
 					result = engine.speak(text, voice, request.getSpeechRate(), request.getPitch(), ranges, prefs, new Engine.Output() {
 						@Override
 						public boolean audio(byte[] data, int length) {
+							if (speaking != callback)
+								return true; // answered by emulatorHung
 							watchdog.out();
 							try {
 								if (first[0] == 0)
@@ -389,7 +438,7 @@ public class TtsService extends TextToSpeechService {
 
 						@Override
 						public void range(int sample, int start, int end) {
-							if (ranges)
+							if (ranges && speaking == callback)
 								callback.rangeStart(sample, start, end);
 						}
 					});
@@ -397,7 +446,14 @@ public class TtsService extends TextToSpeechService {
 					if (watchdog.end())
 						result = -9;
 				}
-				if (result < 0) {
+				boolean mine;
+				synchronized (speakingLock) {
+					mine = speaking == callback;
+					speaking = null;
+				}
+				if (!mine) {
+					outcome = "ERROR: hung, answered by the watchdog";
+				} else if (result < 0) {
 					callback.error(TextToSpeech.ERROR_SYNTHESIS);
 					outcome = result == -9 ? "ERROR: stuck, stopped by the watchdog"
 						: "ERROR " + result + " from the emulator" + (engine.bootError().isEmpty() ? "" : ": " + engine.bootError());
@@ -409,16 +465,73 @@ public class TtsService extends TextToSpeechService {
 		} catch (Throwable t) {
 			DebugLog.error("request " + number + " failed", t);
 			outcome = "ERROR: " + t;
-			try {
-				if (!callback.hasStarted())
-					callback.start(rate, AudioFormat.ENCODING_PCM_16BIT, 1);
-				callback.error(TextToSpeech.ERROR_SYNTHESIS);
-			} catch (Throwable ignored) {
-				// Android ends the request itself
+			synchronized (speakingLock) {
+				if (speaking == callback)
+					speaking = null;
+			}
+			if (answered != callback) {
+				try {
+					if (!callback.hasStarted())
+						callback.start(rate, AudioFormat.ENCODING_PCM_16BIT, 1);
+					callback.error(TextToSpeech.ERROR_SYNTHESIS);
+				} catch (Throwable ignored) {
+					// Android ends the request itself
+				}
 			}
 		}
 		if (DebugLog.enabled())
 			logRequest(request, number, text.length(), voiceName, begun, first[0], frames[0], rate, outcome);
+	}
+
+	/** How long a request may work without giving sound before the watchdog stops it. The desktop test shortens it. */
+	protected long stuckMs() {
+		return STUCK_MS;
+	}
+
+	/** How long the emulator may keep a request after the watchdog stopped it. The desktop test shortens it. */
+	protected long hungMs() {
+		return HUNG_MS;
+	}
+
+	/**
+	 * The watchdog stopped the emulator, and it still has not given the request back:
+	 * it is caught in a loop that does not look at its stop flag. Android's speaking
+	 * thread stays blocked, and every later request would wait behind it, so the phone
+	 * would stay silent until the app ends. So the request is answered with an error
+	 * now (a screen reader then knows), the log is written, and the app's process
+	 * ends. Android starts the service again for the next request.
+	 */
+	private void emulatorHung() {
+		DebugLog.log("WATCHDOG: the emulator still has the request " + hungMs() / 1000
+			+ " seconds after it was stopped; the request ends with an error, and the app ends so that Android starts it again");
+		SynthesisCallback c;
+		synchronized (speakingLock) {
+			c = speaking;
+			speaking = null;
+			answered = c;
+		}
+		if (c != null) {
+			// Android's own thread would call done() after an error once onSynthesizeText
+			// returns; that thread is blocked, so done() is called here.
+			try {
+				c.error(TextToSpeech.ERROR_SYNTHESIS);
+				c.done();
+			} catch (Throwable t) {
+				DebugLog.error("the hung request could not be answered", t);
+			}
+		}
+		DebugLog.flush(1000);
+		endProcess();
+	}
+
+	/** Ends the app's process (time for the answer to reach the asking app first). The desktop test replaces it. */
+	protected void endProcess() {
+		try {
+			Thread.sleep(300);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+		Process.killProcess(Process.myPid());
 	}
 
 	/** One line for a request: never its words, only how many characters it had. */

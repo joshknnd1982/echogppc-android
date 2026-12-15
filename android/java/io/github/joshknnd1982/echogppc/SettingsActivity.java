@@ -50,7 +50,23 @@ public class SettingsActivity extends PreferenceActivity {
 		// where the service reads the settings, also before the phone's first unlock
 		if (Build.VERSION.SDK_INT >= 24)
 			getPreferenceManager().setStorageDeviceProtected();
+		if (!TtsService.loadError().isEmpty()) {
+			buildBroken();
+			return;
+		}
 		build();
+	}
+
+	/** When the engine's native code did not load: say so, and keep the debug log within reach. */
+	private void buildBroken() {
+		PreferenceScreen screen = getPreferenceManager().createPreferenceScreen(this);
+		setPreferenceScreen(screen);
+		Preference what = new Preference(this);
+		what.setTitle("The engine did not load on this phone");
+		what.setSummary("Please send the debug log to the maker, with the phone's name and Android version.");
+		what.setSelectable(false);
+		screen.addPreference(what);
+		addLog(screen);
 	}
 
 	@Override

@@ -14,9 +14,10 @@ public class CheckVoiceData extends Activity {
 		super.onCreate(state);
 		TtsService.openLog(this);
 		ArrayList<String> available = new ArrayList<String>();
-		boolean ok = true;
+		// without its native code the engine cannot speak: then no voice is usable
+		boolean ok = TtsService.loadError().isEmpty();
 		try {
-			for (Engine.VoiceInfo v : TtsService.engine(this).voices()) {
+			for (Engine.VoiceInfo v : ok ? TtsService.engine(this).voices() : new ArrayList<Engine.VoiceInfo>()) {
 				String code = v.iso3Language + "-" + v.iso3Country + (v.variant.isEmpty() ? "" : "-" + v.variant);
 				if (!available.contains(code))
 					available.add(code);
@@ -24,6 +25,8 @@ public class CheckVoiceData extends Activity {
 		} catch (Throwable t) {
 			ok = false;
 		}
+		if (!ok)
+			available.clear();
 		DebugLog.log("Android asked which voices are installed: " + (ok ? available.size() + " languages" : "none, the engine did not load"));
 		Intent result = new Intent();
 		result.putStringArrayListExtra(TextToSpeech.Engine.EXTRA_AVAILABLE_VOICES, available);

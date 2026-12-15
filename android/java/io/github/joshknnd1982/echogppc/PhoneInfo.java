@@ -97,6 +97,7 @@ public final class PhoneInfo implements TtsService.Phone {
 			Engine.Prefs prefs = TtsService.prefs(context);
 			out.append("  engine: ").append(engine.name()).append(", ").append(engine.voices().size()).append(" voices, ")
 				.append(Engine.sampleRate(prefs)).append(" Hz").append(engine.bootError().isEmpty() ? "" : ", did not start: " + engine.bootError())
+				.append(TtsService.loadError().isEmpty() ? "" : ", native code did not load: " + TtsService.loadError())
 				.append('\n');
 			out.append("  settings:");
 			for (Engine.Setting s : engine.settings()) {
